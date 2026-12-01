@@ -90,7 +90,7 @@
     }
   ],
   "changelog": "0.9.1：换成用户选定的「重」档音色（带通 400–2600Hz + 70Hz 环调 20% + 饱和 + 反射）；底噪床改为上下文真正 running 后 0.3 秒淡入，全程不断（原来 2.5 秒淡入 + suspended 排队，听起来会突然冒出）。",
-  "adaptedBy": "LeeRolling",
+  "adaptedBy": "LeeRolling · 手机适配 dsh-boot-suite-maintainer",
   "assets": {
     "line-1": "assets/line-1.wav",
     "line-2": "assets/line-2.wav",

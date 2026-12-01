@@ -3,7 +3,7 @@
   "id": "world-line",
   "name": "世界地图线描",
   "author": "DeepSeek",
-  "adaptedBy": "LeeRolling",
+  "adaptedBy": "LeeRolling · 手机适配 dsh-boot-suite-maintainer",
   "license": "MIT",
   "version": "0.1.0",
   "description": "把世界地图线稿矢量化成 157 条描边，逐条生长出来；可当片头主视觉或中段过场。",

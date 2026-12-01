@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "whale-girl-scan",
   "name": "鲸鱼娘扫描睁眼（2K）",
-  "author": "素材：NativeDog1/dsh-boot-animation（BSD-3-Clause，原作者待上游确认）；模板维护：LeeRolling",
+  "author": "素材：NativeDog1/dsh-boot-animation（BSD-3-Clause）；模板维护：LeeRolling · 手机适配 dsh-boot-suite-maintainer",
   "homepage": "https://github.com/LeeRolling/dsh-boot-suite",
   "license": "BSD-3-Clause",
   "version": "1.0.3",

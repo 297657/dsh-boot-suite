@@ -3,7 +3,7 @@
   "id": "effects-gallery",
   "name": "效果总览",
   "author": "DeepSeek",
-  "adaptedBy": "LeeRolling",
+  "adaptedBy": "LeeRolling · 手机适配 dsh-boot-suite-maintainer",
   "license": "MIT",
   "version": "0.1.0",
   "description": "M3 效果库总览：扫描线 / HUD / 伪代码雨 / 网格 / 雷达 / 声呐 / 故障 / CRT / 黑边 / 光晕，按时间窗轮流出场。",

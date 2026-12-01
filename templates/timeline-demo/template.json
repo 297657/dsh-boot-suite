@@ -3,7 +3,7 @@
   "id": "timeline-demo",
   "name": "时间线演示",
   "author": "DeepSeek",
-  "adaptedBy": "LeeRolling",
+  "adaptedBy": "LeeRolling · 手机适配 dsh-boot-suite-maintainer",
   "license": "MIT",
   "version": "0.1.0",
   "description": "v2 时间线模板的第一个样例：四个图层用关键帧入场，扫描线与暗角作为叠层。给编辑器 M2 用的验收对象。",
