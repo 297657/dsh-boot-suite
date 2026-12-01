@@ -1,5 +1,8 @@
-# dsh-boot-suite  --  DSH Go 适配包
-# 以下所有信息均来自原作者，本插件仅在原作者基础上进行适度改造以适配C端应用
+# dsh-boot-suite · DSH Go 手机适配版
+
+> 本插件基于原作者的 dsh-boot-suite 进行改造，**只做手机（Android webview / dsh-go web 模式）适配**；
+> 原作品信息、署名与模板数据源均来自原作者，见文末致谢。
+> 桌面端（Windows）请使用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)。
 
 > **DeepSeek Harness 开机套件** —— 六幕开机动画 + 聊天壁纸。
 > 一个插件，两个半侧：**冷启动的仪式感**，和**进入聊天后的那张底图**。
@@ -7,12 +10,11 @@
 
 [![release](https://img.shields.io/github/v/release/dsh-boot-suite-maintainer/dsh-boot-suite?label=release)](https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web-lightgrey)](#安装)
+[![platform](https://img.shields.io/badge/platform-Android%20%7C%20Web-blue)](#安装)
 
 ![开机动画主画面](docs/hero.png)
 
-![启动过程演示](docs/demo.gif)
-
+> 上图与演示 GIF 在仓库 `docs/` 目录（在线浏览可见；Release 压缩包不含 docs）。
 > 演示 GIF 由 `preview/demo.html` 逐帧录制，5 秒循环。真实播放带真声台词与界面音效。
 
 ---
@@ -24,8 +26,8 @@ DeepSeek Harness（DSH）冷启动时会先播六幕动画，播完进聊天，�
     黑幕 DeepSeek 标识 → 过曝洗白 → 暖白「技术档案」底板
       → 五步交互式访问授权 → 色散故障揭幕 → 聊天壁纸
 
-**不是视频文件，是代码动画**：`lib/splash.js`（3288 行）+ `lib/splash.css`（1410 行），源码合计约 196 KB。
-用 DOM + CSS 动画 + WebAudio 现场绘制，没有图片序列帧或视频素材。
+**不是视频文件，是代码动画**：`lib/splash.js` + `lib/splash.css`（合计约 5000 行）。
+用 DOM + CSS 动画 + WebAudio 现场绘制，没有图片序列帧；第二幕可选模板自带一段视频素材。
 
 | | 开机动画 | 聊天壁纸 |
 |---|---|---|
@@ -38,61 +40,34 @@ DeepSeek Harness（DSH）冷启动时会先播六幕动画，播完进聊天，�
 
 ---
 
-## 安装 --  本插件只做手机适配，所有链接信息均来自原作者
+## 安装
 
 > **下载渠道说明**：本仓库（`dsh-boot-suite-maintainer/dsh-boot-suite`）的安装/下载链接全部指向
-> 本仓库的 Release 与分支文件；原作者仓库（`LeeRolling/dsh-boot-suite`）仅在
-> 署名与模板商店数据源处引用。两者版本相互独立：本仓库 = 上游 + 手机适配补丁。
+> 本仓库的 Release 与分支文件；原作者仓库仅在署名与模板商店数据源处引用。
+> 本仓库 = 上游 v2.16.18 + 手机适配补丁，版本相互独立。
 
-### 在线一键安装（GitHub 直连，无需网盘）
+### 手机（dsh-go web 模式，主要目标）
 
-打开 PowerShell，粘贴这一行：
+```bash
+# 从 Release 下载 tgz 后：
+dsh plugin --profile web add link:<解压路径>
+# 或 git clone 本仓库后直接 link 仓库目录
+```
 
-~~~powershell
-irm https://raw.githubusercontent.com/dsh-boot-suite-maintainer/dsh-boot-suite/main/install-online.ps1 | iex
-~~~
+装好重启 web 模式生效。设置入口：DSH 设置页 →「启动动画」「聊天背景」。
 
-或者直接下载最新版压缩包：
+- 也可以在 Release 页直接下载 `dsh-boot-suite.tgz`
+- 手机端必装本适配版：原版视频是 AV1 编码，多数手机 webview 解不了
 
-https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/download/dsh-boot-suite-win.zip
+### 桌面端（Windows）
 
-> 安装前建议完全退出 DeepSeek Harness（窗口 + 托盘）。安装器默认会检查进程；命令行热装可用 `dsh plugin add link:...`，装完重启 DSH 生效。
-> 安装脚本会自动处理旧版残留；出问题运行包里的「诊断.cmd」。
+本适配版**没有针对桌面改动**，桌面请用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)；
+如果坚持用本仓库，安装方式与原版相同（双击 `安装.cmd` / `dsh plugin --profile desktop add link:<仓库路径>`）。
 
+### npm
 
-
-### 方式一：双击安装（推荐，不需要命令行）
-
-1. 下载本仓库（Code → Download ZIP，或 `git clone`）并解压
-2. **完全退出** DeepSeek Harness Desktop（任务管理器里确认没有 `DeepSeek Harness` 进程）
-3. 双击根目录的 **`安装.cmd`**
-4. 重新打开桌面端
-
-脚本会自动找到 DSH 的命令行（它不在 PATH 里也没关系）、找到已初始化的 profile、
-卸掉同名旧插件、以 `link:` 方式装好并修正 `bundles` 列表，最后自检。
-只想看它要做什么、不动手：`powershell -File tools\install.ps1 -CheckOnly`
-
-### 方式二：命令行
-
-    # 桌面端：先完全退出 DeepSeek Harness Desktop
-    dsh plugin --profile desktop add link:<仓库路径>
-
-
-**桌面端建议先完全退出**：安装器默认会检查进程、避免写入半截。实测运行中 `dsh plugin add link:` 也能装好（装完重启 DSH 生效）；确实要热装可给安装器加 `-Force`。
-（`dsh` 不在 PATH 里的话，桌面端自带的在 `%LOCALAPPDATA%\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd`）
-
-> 从旧的两个插件（`dsh-startup-screen` / `dsh-chat-wallpaper`）迁过来的话，
-> 先 `dsh plugin --profile desktop remove` 掉它们，再装本插件。
-
-### 方式三：npm（v2.13.11 起）
-
-插件已发布到 npm 公共仓库，包名 `dsh-boot-suite`（版本号与 GitHub Release 一致）：
-
-- 桌面端：**设置 → 插件 → 添加插件**，输入 `dsh-boot-suite` 安装；
-- 普通 dsh web：`dsh plugin add dsh-boot-suite`。
-
-> npm 上的是标准插件包（含内置模板与素材），安装后同样在设置页看到「启动动画」「聊天背景」。
-> 如果 npm 版本落后于最新 Release，以 Release 的一键安装包为准。
+npm 上的 `dsh-boot-suite` 是**原作者发布的上游版本**，不是本适配版。
+装 npm 包等于装原版（无手机适配）；要手机适配请用上面 Release 的 `dsh-boot-suite.tgz`。
 
 ---
 
@@ -112,6 +87,9 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
 - **配音音色可选** —— 内置 6 套完整配音（英文音色F（默认）+ 日文音色1–5），每套 6 句；另可叠 AI 机械音 / 机器人 / 无线电 / 老电视 / 低沉 5 种声音效果，或选「无」保留原声
 - **语音没播完不推进** —— 每步停留时长由实际音频决定
 - 显示模式：每次会话 / 总是 / 每天；可要求确认，也允许跳过
+- **手机适配**：触控检测（触屏设备隐藏键盘提示、改「轻触按钮继续」）、
+  触控目标 ≥44px、竖屏 letterbox 完整显示横构图内容、横竖屏切换自动重算、
+  第二幕视频 H.264 720p + blob 预取（首帧即出画面，无灰色播放键占位）
 
 配置：`~/.dsh/dsh-startup.json`（设置页改，不用手改）
 
@@ -122,7 +100,7 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
 - **大字横幅**：铺满窗口的一行字，矢量文字，字号按窗口自动算，浓度可调
 - **纱的浓度**：盖在底图上的一层纱，深色 / 浅色主题各一套，字更清楚
 - **镜头模糊（v2.13.11）**：纱下面可加背景模糊，强度 0–100 可调（0 完全不模糊，100 约 24px）；只模糊壁纸/视频，聊天文字保持清晰
-- **文字明暗自适应（v2.13.9）**：聊天正文按「壁纸 + 纱叠完后的实际亮度」自动提亮 / 压深（暗底配白字、亮底配黑字，含行内代码/文件名；亮度取画面中间区域，加轻阴影兜底）；「纱的浓度」按 DSH 外观主题各存一套，浅色主题用浅色纱、深色主题用深色纱，拖滑块立即生效；左侧边栏、顶部标题栏只垫一层与 DSH 外观同深浅的半透明面板，文字/图标/按钮全部保持 DSH 原色；输入框完全交回 DSH 原生主题——不会再出现白底白字、白底白图标
+- **文字明暗自适应（v2.13.9）**：聊天正文按「壁纸 + 纱叠完后的实际亮度」自动提亮 / 压深（暗底配白字、亮底配黑字，含行内代码/文件名；亮度取画面中间区域，加轻阴影兜底）；「纱的浓度」按 DSH 外观主题各存一套，浅色主题用浅色纱、深色主题用深色纱，拖滑块立即生效；左侧边栏、顶部标题栏只垫一层与 DSH 外观同深浅的半透明面板，文字/图标/按钮全部保持 DSH 原色；输入框卡片垫半透明底（手机适配，亮度跟随壁纸、透明度 0–100% 滑杆可调）——不会再出现白底白字、白底白图标
 - **窗口按钮固定高对比（v2.13.10）**：右上角最小化 / 最大化 / 关闭是 Windows 原生画在页面之上的，插件给它们固定一对「浅色外观=浅底深图标、深色外观=深底浅图标」的颜色，不再被半透明壁纸底色带成白底白图标；片头播放期间标题栏仍保持透明
 - **只留在聊天里**：不和启动动画第二幕抢画面（v2.11.8 起开场视频已移除）；v2.13.0 新增可选的「循环视频」背景（默认关闭）
 - **循环视频（v2.13.0）**：把 mp4/webm 或壁纸引擎项目文件夹放进 `~/.dsh/chat-wallpaper/loops/`（可添加自定义目录），设置页「聊天背景」→「循环视频」可选 静态底图/循环视频、手动/随机轮换；默认静音循环、只读本机；列表可删除（壁纸引擎项目整体删除）
@@ -144,14 +122,14 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
 - **不露底**：首帧在文档解析阶段就画上，DSH 自带的「HARNESS / Loading plugins…」卡片被按掉
 - **标题栏收编**：桌面端片头播放时，右上角原生按钮条变透明，按钮浮在动画上（片头结束自动还回去）
 - **两段式揭幕**：内容先化进自己的底色（200ms），底色再淡出（420ms）—— 不会把结尾 logo 留成灰影
-- **检查更新**：设置页「启动动画」底部一键比对 GitHub 最新版本
+- **检查更新**：设置页「启动动画」底部一键比对上游（LeeRolling）最新版本——上游出新版后本仓库会跟进适配
 
 选哪个模板：DSH 设置页「启动动画」→ 模板下拉框；或直接改 `~/.dsh/dsh-startup.json` 的 `template` 字段，留空 = 内置。
 
 **模板商店**：设置页 →「打开模板编辑器」→ 顶栏「🏪 商店」。列表来自
 [dsh-boot-suite-templates](https://github.com/LeeRolling/dsh-boot-suite-templates) 的 `index.json`，
 点「安装」即落到 `~/.dsh/startup-templates/<id>/`。不建服务器、不需要登录。
-格式见 [docs/模板格式.md](docs/模板格式.md)。模板**只能是数据**，运行时不会执行模板里的任何代码。
+格式见仓库 `docs/模板格式.md`（浏览本仓库在线文档；Release 压缩包不含 docs 目录）。模板**只能是数据**，运行时不会执行模板里的任何代码。
 找不到模板、字段缺了、id 非法 —— 一律回落内置，不会黑屏。
 
 ### 用户自备背景音乐（v2.14.0）
@@ -189,7 +167,8 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
 | `tools/rollback.cmd` | 切回 `backups/` 下最新的已知可用快照 | 想退回上一个能用的版本 |
 | `tools/make-backup.ps1` | 给当前状态留快照 | **改代码之前** |
 
-用法：任务管理器结束全部 `DeepSeek Harness` 进程 → 双击脚本 → 重开客户端。
+用法（桌面）：任务管理器结束全部 `DeepSeek Harness` 进程 → 双击脚本 → 重开客户端。
+手机端出问题：直接 `dsh plugin --profile web remove dsh-boot-suite` 后重启 web 模式即恢复，再用 `add link:` 装回。
 
 诊断日志写在 `~/.dsh/boot-suite-diag.log`（首屏注入走了哪条通道、自愈有没有触发、壁纸半侧卡在哪一步）。
 
@@ -206,9 +185,9 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
     preview/
       index.html        交互式离线预览（带设置面板，直接浏览器打开）
       demo.html         纯净演示页（无面板，截图/录屏用）
-    test/               13 套冒烟测试，零依赖
-    tools/              急救 / 回滚 / 备份
-    docs/               README 用的图
+    test/               冒烟测试（10+ 套，约千项断言），零依赖
+    tools/              急救 / 回滚 / 备份 / 打包
+    docs/               文档与图片（Release 压缩包不含此目录）
 
 ### 改代码前先读这三条
 
@@ -222,7 +201,8 @@ https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/down
 
     npm test
 
-13 套冒烟测试、约 998 项断言，零运行时依赖、零测试框架。改 `lib/` 下任何文件都要重跑。
+十余套冒烟测试、千余项断言，零运行时依赖、零测试框架。改 `lib/` 下任何文件都要重跑。
+本适配版全部改动均通过测试（基线失败项为 proot 环境路径限制，与代码无关）。
 
 ---
 
@@ -233,10 +213,13 @@ MIT（只覆盖作者原创代码与文案）。
 视觉风格参考自动画作品；音频素材取自第三方视频，权利归原权利人。
 **未授权任何商业用途。**
 
-原作者：**沈宏宏** · 合并、修复与维护：LeeRolling
+原作者：**沈宏宏** · 上游合并、修复与维护：LeeRolling · 手机适配：**dsh-boot-suite-maintainer**
 
 模板（`archive-warm` / `deep-sonar` / 商店里的 `archive-ink`）的视觉与叙事基于沈宏宏的动画作品，
 模板 JSON 里的 `author` 字段如实标注原作者，`adaptedBy` 标注改版者。
+
+---
+
 ## 参考动画与致谢（原版都不是本项目所作）
 
 本项目参考、学习、复刻了以下三个公开作品，版权均归原作者：
@@ -244,12 +227,12 @@ MIT（只覆盖作者原创代码与文案）。
 | # | 动画 | 原作者 | 地址 |
 |---|---|---|---|
 | 1 | **最早的启动动画**（第一幕参考，带空格/回车交互的那支） | **沈宏宏**（@6shenhonghong9） | https://github.com/6shenhonghong9/dsh-startup-screen |
-| 2 | **鲸鱼娘「DeepSeek娘扫描睁眼」2K**（可选模板 `whale-girl-scan`，素材随包，默认第二幕） | NativeDog1/dsh-boot-animation 内置片库（BSD-3-Clause；原作者上游未标注，待确认） | https://github.com/NativeDog1/dsh-boot-animation |
+| 2 | **鲸鱼娘「DeepSeek娘扫描睁眼」2K**（可选模板 `whale-girl-scan`，素材随包，默认第二幕） | NativeDog1/dsh-boot-animation 片库（BSD-3-Clause） | https://github.com/NativeDog1/dsh-boot-animation |
 | 3 | **550C 启动动画**（学习复刻对象，对应 `550c-homage`） | @yannicksong0106 | https://github.com/yannicksong0106/dsh-550c-boot |
 
-前两项只做**形式参考与工程复刻**；第 2 项「鲸鱼娘扫描睁眼」素材按上游 **BSD-3-Clause** 许可随可选模板提供（2K 版默认；4K 版 `whale-girl-scan-4k` 由社区作者 **1catmint1** 的 [8K 超分版](https://github.com/1catmint1/dsh-boot-animation-8k) 下采样而来，同样 BSD-3-Clause）。
+前两项只做**形式参考与工程复刻**；第 2 项「鲸鱼娘扫描睁眼」素材按上游 **BSD-3-Clause** 许可随可选模板提供（2K 版默认且为本适配版使用的 H.264 720p 转码；4K 版 `whale-girl-scan-4k` 是 AV1 编码，手机 webview 解不了，仅桌面可用；由社区作者 **1catmint1** 的 [8K 超分版](https://github.com/1catmint1/dsh-boot-animation-8k) 下采样而来，同样 BSD-3-Clause）。
 
-> 8K 原版（10240×5760）请从 [1catmint1/dsh-boot-animation-8k](https://github.com/1catmint1/dsh-boot-animation-8k) 自行下载。作者实测桌面版 DSH 播放 8K 会内存泄漏、开机动完 2–7 分钟渲染进程可能崩溃，**桌面端请用 2K/4K 版**；8K 仅建议网页端或作静帧收藏。
+> 8K 原版（10240×5760）请从 [1catmint1/dsh-boot-animation-8k](https://github.com/1catmint1/dsh-boot-animation-8k) 自行下载。作者实测桌面版 DSH 播放 8K 会内存泄漏、开机动完 2–7 分钟渲染进程可能崩溃，**桌面端请用 2K/4K 版**；8K 仅建议网页端或作静帧收藏。手机 webview 无法解码 AV1——本适配版已把默认第二幕素材转码为 H.264 720p。
 如果你喜欢这些动画，请去原仓库给作者点 star。
 
 以上作品版权归原作者所有。本项目只做**形式参考与工程复刻**，不复用其素材；
