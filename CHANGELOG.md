@@ -1,3 +1,33 @@
+## [2.17.2] — 2026-12-02
+
+- 排查：手机上没有听到终幕欢迎语（`line-6`）。这一版先把**整条语音链路打上诊断**：每一步写成
+  `voice line line-N -> voice:f:line-N ctx=<running|suspended> finished=…`、
+  `voice asset missing …`、`voice played … ms=…`、以及终幕那行
+  `welcome voice enabled=… delay=… ctx=…`。下次启动直接 `grep welcome ~/.dsh/boot-suite-diag.log` 就能分清
+  「策略把音频掐了 / 素材 404 / 播放了但没声」。
+- 修复（防卡死）：`AudioContext` 被自动播放策略挂起时，`BufferSource` 的 `onended` 永远不触发，
+  原来「等欢迎语播完再揭幕」会一直等下去。现在加了 9 秒上限（正常 4.36s 一句 + 最多 3s 延迟，够宽），
+  超时写一行 `welcome voice timeout` 后照常揭幕 —— 绝不因声音问题锁住开机画面。
+- 修复（尽量出声）：欢迎语开口前再调一次 `audio.resume()`。首幕里用户点过「授予访问权限」之后，
+  这一步能把 `suspended` 拉回 `running`，让最后一句正常出。
+- 版本 2.17.2。
+
+## [2.17.1] — 2026-12-02
+
+- 修复（关键）：竖屏第二幕看起来还是横屏的 —— 模板被塞进 1280×720 画布再 letterbox，人物只剩屏幕中间一条 391×220 的横带。现在**模板可以自带画布尺寸**（`template.json` 的 `stage: {w,h}`，缺省仍是 1280×720，老模板一字不用改），`fitStage` 按模板画布算缩放，面板尺寸上限也跟着画布放宽（原来写死 1200×800，塞不下整屏面板）。
+- 重做竖屏第二幕 `whale-girl-reveal`：画布 720×1683（与手机竖屏同比例，铺满 391×913 无黑边）。正中是 4:5 竖裁的鲸鱼娘「线稿扫描 → 辉光 → 上色显形」（960×1200、四边 110px 羽化，和纯黑底无缝接上），上面一句 `BIO-SCAN // WHALE-GIRL · MK-07` 扫描标题，下面 `DEEPSEEK HARNESS` 品牌收尾 + 一条扫描线在显形段扫过。横屏仍用 `whale-girl-scan`，没动。
+- 新增：终幕那句欢迎语（`line-6`「Descent complete. Welcome aboard.」）可以设置说 / 不说。配置项 `welcomeVoice`（默认 `true`）；关掉时这句既不预载也不播放，`welcomeDelay` 那一段等待也一起省掉，其余播报与字幕照旧。设置页「语音」组里多了一个勾选框。
+- 回归：`smoke-splash-portrait.mjs` 加 4 项（真实模板画布 720×1683、scale 铺满、图层与效果构建）；`smoke-package.mjs` 加 `stage` / `applyStageSize` / `welcomeVoice` 断言。
+- 版本 2.17.1。
+
+## [2.17.0] — 2026-12-02
+
+- 新增：**横竖屏各用一套进入动画**。配置多了两个字段：`portraitTemplate`（竖屏第一幕）、`portraitAct2`（竖屏第二幕），留空 = 跟横屏同一套（老配置升级后观感完全不变）；`portraitAct2: "none"` = 竖屏只播第一幕。宿主的注入行表按配置多下发 `__DSH_STARTUP_TEMPLATE_P__` / `__DSH_STARTUP_TEMPLATE2_P__`，运行时在启动这一刻按视口比例（`innerHeight > innerWidth`）挑一套；`/config` 同时回传 `templateP` / `template2P` 供设置页「立即预览」。
+- 新增：竖屏第二幕模板 `whale-girl-reveal`（鲸鱼娘显形 8.2s，720×404，1280×720 逻辑坐标系内 letterbox）。素材由用户提供的手机录屏裁切：只保留 16:9 画面本体（去掉状态栏与播放器控件），截到 8.20s（原片 8.24s 切到水晶球镜头，不适合当开机收尾），重编码 H.264 / 30fps / 无音轨 / faststart。素材来源写在 `templates/whale-girl-reveal/NOTICE.md`，原始作者未标注，署名照实写、不冒认。
+- 新增：设置页「模板」组里多了「竖屏第一幕」「竖屏第二幕」两个下拉。
+- 新增回归：`test/smoke-splash-portrait.mjs`（8 项：竖屏选中竖屏那套、横屏不被竖屏变量抢、`none` 摘掉第二幕、没配时回落旧行为）；`smoke-host.mjs` 加 8 项行表断言（14/13/12 行、`/config` 回传、非法 id 忽略）；`smoke-package.mjs` 加模板与素材完整性断言。
+- 版本 2.17.0。
+
 ## [2.16.26] — 2026-12-02
 
 - 修复（关键）：竖屏下欢迎页被撑爆——WELCOME TO 被顶出屏幕上沿、中间出现一条黑带（白色只剩 "ESS"）。根因是小屏媒体查询里的 `.dsu-glitch { width:100vmax; height:100vmax }` 命中了 finale 加在 `.dsu-w1/.dsu-w2/.dsu-w4` 上的同一个类，标题被撑成 391×913 的巨块。改为只作用于不带 `data-text` 的装饰故障层；同时把 `data-text` 的写入排到加类之前，避免中间闪一帧巨块。竖屏 ≤480px 才命中，横屏一直正常，与现场观察一致。

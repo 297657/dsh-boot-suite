@@ -373,6 +373,43 @@ await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { templa
   check('空模板回落时模板行 id = archive-warm', !!tplEmpty && tplEmpty.value.id === 'archive-warm', tplEmpty && tplEmpty.value.id)
 }
 
+console.log('\n[6c-bis] 竖屏专用那一套（v2.17.0）')
+{
+  await call('exact /dsh-startup/config', 'POST', JSON.stringify({
+    patch: { template: 'archive-warm', act2: 'whale-girl-scan', portraitTemplate: 'archive-warm', portraitAct2: 'whale-girl-reveal' }
+  }))
+  const rp = collectRows()
+  const p1 = rp.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE_P__')
+  const p2 = rp.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE2_P__')
+  check('配了竖屏模板 → 多下发两行（共 14 行）', rp.length === 14, String(rp.length))
+  check('竖屏第一幕行带 id', !!p1 && p1.value.id === 'archive-warm', p1 && p1.value.id)
+  check('竖屏第二幕行带 id（whale-girl-reveal，且真的读到 video 图层）',
+    !!p2 && p2.value.id === 'whale-girl-reveal' &&
+    Array.isArray(p2.value.layers) && p2.value.layers.some((l) => l && l.type === 'video'),
+    p2 && p2.value.id)
+  const cfgP = JSON.parse((await call('exact /dsh-startup/config')).body)
+  check('/config 一并回传竖屏两套（预览换模板用）',
+    !!cfgP.templateP && cfgP.templateP.id === 'archive-warm' && !!cfgP.template2P && cfgP.template2P.id === 'whale-girl-reveal',
+    JSON.stringify({ p: cfgP.templateP && cfgP.templateP.id, p2: cfgP.template2P && cfgP.template2P.id }))
+  /* 竖屏第二幕 = none：不播第二幕，也不该多下发 P2 行 */
+  await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { portraitAct2: 'none' } }))
+  const rn = collectRows()
+  check("portraitAct2='none' → 不下发竖屏第二幕行（13 行）",
+    rn.length === 13 && !rn.some((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE2_P__'), String(rn.length))
+  check("portraitAct2='none' → /config 的 template2P 为 null",
+    JSON.parse((await call('exact /dsh-startup/config')).body).template2P === null)
+  /* 清空回默认：行表回到 12 行，不能因为残留字段多塞行 */
+  await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { portraitTemplate: '', portraitAct2: '' } }))
+  const rz = collectRows()
+  check('清空竖屏配置 → 行表回到 12 行（旧行为逐帧不变）',
+    rz.length === 12 && !rz.some((r) => /_P__$/.test(String(r.name || ''))), String(rz.length))
+  /* 非法 id 同样被忽略 */
+  await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { portraitAct2: '../etc/passwd' } }))
+  const rb = collectRows()
+  check('竖屏模板 id 非法 → 忽略，不增加行', rb.length === 12, String(rb.length))
+  await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { portraitAct2: '' } }))
+}
+
 console.log('\n[6c] 编辑器：模板读写')
 {
   const mine = { id: 'my-test', name: '测试模板', author: 'smoke', steps: [{ zh: '一', en: 'ONE' }, { zh: '二', en: 'TWO' }, { zh: '三', en: 'THREE' }] }

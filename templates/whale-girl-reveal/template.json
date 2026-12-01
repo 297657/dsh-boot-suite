@@ -1,0 +1,328 @@
+{
+  "schemaVersion": 1,
+  "id": "whale-girl-reveal",
+  "name": "鲸鱼娘显形（竖屏）",
+  "author": "素材：本机用户 提供（录屏裁切，原始作者未标注）；模板维护：dsh-boot-suite-maintainer",
+  "homepage": "https://github.com/LeeRolling/dsh-boot-suite",
+  "license": "UNLICENSED-SAMPLE",
+  "version": "2.0.0",
+  "description": "竖屏专用第二幕：720×1683 画布（与手机竖屏同比例，铺满无黑边），正中是 4:5 裁切的鲸鱼娘「线稿扫描 → 辉光 → 上色显形」8.2 秒；上下补竖版 HUD 与品牌收尾。横屏仍用 whale-girl-scan。",
+  "tags": [
+    "anime",
+    "whale",
+    "video",
+    "portrait"
+  ],
+  "stage": {
+    "w": 720,
+    "h": 1683
+  },
+  "duration": 8200,
+  "theme": {
+    "accent": "#7fb8ff",
+    "glitchA": "#ff3b30",
+    "glitchB": "#2971b8"
+  },
+  "segments": [
+    {
+      "name": "扫描 · 显形",
+      "from": 0,
+      "to": 8200
+    }
+  ],
+  "layers": [
+    {
+      "id": "bg",
+      "type": "panel",
+      "pos": [
+        360,
+        841
+      ],
+      "panelW": 720,
+      "panelH": 1683,
+      "fill": "#000000",
+      "radius": 0,
+      "borderColor": "rgba(0,0,0,0)",
+      "keyframes": [
+        {
+          "t": 0,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "whale",
+      "type": "video",
+      "pos": [
+        360,
+        750
+      ],
+      "videoW": 720,
+      "videoH": 900,
+      "src": "whale-girl-reveal.mp4",
+      "keyframes": [
+        {
+          "t": 0,
+          "opacity": 0
+        },
+        {
+          "t": 320,
+          "opacity": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 1
+        }
+      ]
+    },
+    {
+      "id": "scan",
+      "type": "panel",
+      "pos": [
+        360,
+        750
+      ],
+      "panelW": 720,
+      "panelH": 2,
+      "fill": "rgba(178,226,255,.55)",
+      "borderColor": "rgba(178,226,255,.55)",
+      "radius": 0,
+      "glow": 26,
+      "keyframes": [
+        {
+          "t": 0,
+          "opacity": 0,
+          "offsetY": -430
+        },
+        {
+          "t": 3600,
+          "opacity": 0,
+          "offsetY": -430
+        },
+        {
+          "t": 4200,
+          "opacity": 0.85,
+          "offsetY": -400
+        },
+        {
+          "t": 6400,
+          "opacity": 0.85,
+          "offsetY": 400
+        },
+        {
+          "t": 6800,
+          "opacity": 0,
+          "offsetY": 430
+        },
+        {
+          "t": 8200,
+          "opacity": 0,
+          "offsetY": 430
+        }
+      ]
+    },
+    {
+      "id": "hud-top",
+      "type": "text",
+      "text": "BIO-SCAN // WHALE-GIRL · MK-07",
+      "pos": [
+        360,
+        168
+      ],
+      "align": "center",
+      "font": {
+        "size": 16,
+        "weight": 400,
+        "tracking": 0.34
+      },
+      "color": "rgba(150,205,245,.62)",
+      "keyframes": [
+        {
+          "t": 0,
+          "opacity": 0,
+          "wipe": 0
+        },
+        {
+          "t": 500,
+          "opacity": 1,
+          "wipe": 1
+        },
+        {
+          "t": 2400,
+          "opacity": 1,
+          "wipe": 1
+        },
+        {
+          "t": 3300,
+          "opacity": 0.42,
+          "wipe": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 0.42,
+          "wipe": 1
+        }
+      ]
+    },
+    {
+      "id": "hud-rule-top",
+      "type": "line",
+      "pos": [
+        360,
+        208
+      ],
+      "width": 210,
+      "keyframes": [
+        {
+          "t": 300,
+          "opacity": 0.7,
+          "reveal": 0
+        },
+        {
+          "t": 1200,
+          "opacity": 0.7,
+          "reveal": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 0.28,
+          "reveal": 1
+        }
+      ]
+    },
+    {
+      "id": "hud-rule-bottom",
+      "type": "line",
+      "pos": [
+        360,
+        1252
+      ],
+      "width": 620,
+      "keyframes": [
+        {
+          "t": 6400,
+          "opacity": 0,
+          "reveal": 0
+        },
+        {
+          "t": 7100,
+          "opacity": 0.55,
+          "reveal": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 0.55,
+          "reveal": 1
+        }
+      ]
+    },
+    {
+      "id": "brand",
+      "type": "text",
+      "text": "DEEPSEEK HARNESS",
+      "pos": [
+        360,
+        1322
+      ],
+      "align": "center",
+      "font": {
+        "size": 42,
+        "weight": 300,
+        "tracking": 0.16
+      },
+      "color": "rgba(233,243,255,.94)",
+      "keyframes": [
+        {
+          "t": 6500,
+          "opacity": 0,
+          "wipe": 0
+        },
+        {
+          "t": 7300,
+          "opacity": 1,
+          "wipe": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 1,
+          "wipe": 1
+        }
+      ]
+    },
+    {
+      "id": "brand-sub",
+      "type": "text",
+      "text": "SYNTHESIZE INTELLIGENCE",
+      "pos": [
+        360,
+        1382
+      ],
+      "align": "center",
+      "font": {
+        "size": 14,
+        "weight": 400,
+        "tracking": 0.32
+      },
+      "color": "rgba(150,190,230,.7)",
+      "keyframes": [
+        {
+          "t": 6900,
+          "opacity": 0,
+          "wipe": 0
+        },
+        {
+          "t": 7600,
+          "opacity": 1,
+          "wipe": 1
+        },
+        {
+          "t": 8200,
+          "opacity": 1,
+          "wipe": 1
+        }
+      ]
+    },
+    {
+      "id": "footer",
+      "type": "text",
+      "text": "POWERED BY DEEPSEEK",
+      "pos": [
+        360,
+        1560
+      ],
+      "align": "center",
+      "font": {
+        "size": 11,
+        "weight": 400,
+        "tracking": 0.3
+      },
+      "color": "rgba(120,160,200,.45)",
+      "keyframes": [
+        {
+          "t": 0,
+          "opacity": 0.45
+        },
+        {
+          "t": 8200,
+          "opacity": 0.45
+        }
+      ]
+    }
+  ],
+  "effects": [
+    {
+      "type": "bloom",
+      "opacity": 0.3,
+      "scale": 1.5,
+      "y": 90
+    },
+    {
+      "type": "vignette",
+      "opacity": 0.92
+    },
+    {
+      "type": "scanline",
+      "opacity": 0.16
+    }
+  ]
+}

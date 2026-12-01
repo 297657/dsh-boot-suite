@@ -6,6 +6,7 @@
 |---|---|---|---|
 | 片头（档案暖白） | dsh-startup-screen | 沈宏宏（@6shenhonghong9） | https://github.com/6shenhonghong9/dsh-startup-screen |
 | 鲸鱼娘「DeepSeek娘扫描睁眼」参考素材 | NativeDog1/dsh-boot-animation 内置片库 | NativeDog1 及贡献者（BSD-3-Clause；原作者上游未标注，待确认） | https://github.com/NativeDog1/dsh-boot-animation |
+| 竖屏第二幕「鲸鱼娘显形」（`whale-girl-reveal`） | 用户 本机用户 提供的录屏片段，裁切去界面 | **原始作者未标注**（与上一行不是同一段画面：那一段是脸部特写，这一段是全身上色显形） | 见 `templates/whale-girl-reveal/NOTICE.md` |
 | 550C 风格复刻（可选模板，非默认） | dsh-550c-boot | @yannicksong0106 | https://github.com/yannicksong0106/dsh-550c-boot |
 
 > 勘误：ChatGPT/Codex 的「龙娘启动动画」（@mytjxs）与 DeepSeek 无关，本项目未使用，也不应出现在 DeepSeek 相关鸣谢中。

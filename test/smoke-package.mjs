@@ -216,4 +216,46 @@ if (!clientSrc.includes('之一ONETHING')) throw new Error('鸣谢缺少皮肤�
 if (!clientSrc.includes('胡萨尔cC')) throw new Error('鸣谢缺少余额表盘原作者胡萨尔cC')
 if (!clientSrc.includes('oenthing/blockade-orange-dsh-skin')) throw new Error('鸣谢缺少皮肤仓库链接')
 if (!clientSrc.includes('goooooooeg/dsh-balance-hud')) throw new Error('鸣谢缺少表盘仓库链接')
+/* v2.17.0：横竖屏各用一套进入动画（竖屏默认第二幕 = whale-girl-reveal） */
+const hostSrcV2170 = fs.readFileSync(path.join(root, 'lib/host-startup.js'), 'utf8')
+if (!hostSrcV2170.includes("portraitTemplate: ''")) throw new Error('host-startup 缺少竖屏第一幕默认值')
+if (!hostSrcV2170.includes("portraitAct2: ''")) throw new Error('host-startup 缺少竖屏第二幕默认值')
+if (!hostSrcV2170.includes("'portraitTemplate'") || !hostSrcV2170.includes("'portraitAct2'")) {
+  throw new Error('host-startup 的 TEXT_KEYS 缺少竖屏模板字段')
+}
+if (!hostSrcV2170.includes('__DSH_STARTUP_TEMPLATE_P__')) throw new Error('host-startup 没有下发竖屏第一幕行')
+if (!hostSrcV2170.includes('__DSH_STARTUP_TEMPLATE2_P__')) throw new Error('host-startup 没有下发竖屏第二幕行')
+if (!splashSrc.includes('__DSH_STARTUP_TEMPLATE2_P__')) throw new Error('splash.js 没有读取竖屏第二幕')
+if (!splashSrc.includes('PORTRAIT_NOW')) throw new Error('splash.js 缺少竖屏判定')
+if (!splashSrc.includes("=== 'none'")) throw new Error("splash.js 缺少 portraitAct2==='none'（竖屏不播第二幕）")
+if (!clientSrc.includes('竖屏第二幕')) throw new Error('client.js 缺少竖屏第二幕设置项')
+if (!clientSrc.includes("'whale-girl-reveal': 1")) throw new Error('client.js 正式模板白名单缺少 whale-girl-reveal')
+const revealTpl = path.join(root, 'templates/whale-girl-reveal/template.json')
+if (!fs.existsSync(revealTpl)) throw new Error('缺少竖屏第二幕模板 whale-girl-reveal')
+const revealJson = JSON.parse(fs.readFileSync(revealTpl, 'utf8'))
+if (revealJson.id !== 'whale-girl-reveal') throw new Error('whale-girl-reveal 模板 id 不符')
+/* v2.17.1：竖屏模板必须自带竖画布，否则会被 1280×720 letterbox 压成横屏小窗 */
+if (!revealJson.stage || revealJson.stage.w !== 720 || revealJson.stage.h !== 1683) {
+  throw new Error('whale-girl-reveal 缺少竖屏画布 stage 720×1683')
+}
+if (!splashSrc.includes('applyStageSize')) throw new Error('splash.js 缺少 applyStageSize（模板自带画布尺寸）')
+if (!splashSrc.includes('Math.max(1200, TL_W)')) throw new Error('splash.js 面板尺寸上限没跟着画布放宽')
+/* v2.17.1：终幕欢迎语开关 */
+if (!hostSrcV2170.includes('welcomeVoice: true')) throw new Error('host-startup 缺少 welcomeVoice 默认值')
+if (!hostSrcV2170.includes("'welcomeVoice'")) throw new Error('host-startup 的 BOOL_KEYS 缺少 welcomeVoice')
+if (!splashSrc.includes('C.welcomeVoice === false')) throw new Error('splash.js 终幕欢迎语没接开关')
+if (!splashSrc.includes('C.welcomeVoice !== false')) throw new Error('splash.js 没跳过 line-6 的预载')
+if (!clientSrc.includes('说终幕那句欢迎语')) throw new Error('client.js 缺少终幕欢迎语开关')
+/* v2.17.2：语音链路打点 + 挂起兜底（自动播放策略把声音掐掉时不再卡住揭幕） */
+if (!splashSrc.includes("diagRun('voice line '")) throw new Error('splash.js 缺少逐句语音打点')
+if (!splashSrc.includes('welcome voice enabled=')) throw new Error('splash.js 缺少终幕欢迎语诊断行')
+if (!splashSrc.includes('welcome voice timeout')) throw new Error('splash.js 缺少欢迎语挂起兜底')
+if (!splashSrc.includes("state: function () { try { return ctx ? String(ctx.state)")) throw new Error('splash.js 没有暴露 AudioContext 状态')
+if (!Array.isArray(revealJson.layers) || !revealJson.layers.some((l) => l && l.type === 'video')) {
+  throw new Error('whale-girl-reveal 没有 video 图层')
+}
+const revealMp4 = path.join(root, 'templates/whale-girl-reveal/assets/whale-girl-reveal.mp4')
+if (!fs.existsSync(revealMp4)) throw new Error('缺少竖屏第二幕视频 whale-girl-reveal.mp4')
+if (fs.statSync(revealMp4).size < 500000) throw new Error('竖屏第二幕视频疑似不完整')
+if (!fs.existsSync(path.join(root, 'templates/whale-girl-reveal/NOTICE.md'))) throw new Error('缺少 whale-girl-reveal NOTICE')
 console.log('ok  package.json version=' + pkg.version + '，无 BOM，关键文件齐全（含更新前回滚 checkpoint）');
