@@ -383,11 +383,14 @@ console.log('\n[6c-bis] 竖屏专用那一套（v2.17.0）')
   const p2 = rp.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE2_P__')
   check('配了竖屏模板 → 多下发两行（共 14 行）', rp.length === 14, String(rp.length))
   check('竖屏第一幕行带 id', !!p1 && p1.value.id === 'archive-warm', p1 && p1.value.id)
+  check('★ 竖屏第二幕行带素材版本戳 __assetV（换素材不会命中旧缓存）',
+    !!p2 && /^\d+$/.test(String(p2.value.__assetV || '')), p2 && p2.value.__assetV)
   check('竖屏第二幕行带 id（whale-girl-reveal，且真的读到 video 图层）',
     !!p2 && p2.value.id === 'whale-girl-reveal' &&
     Array.isArray(p2.value.layers) && p2.value.layers.some((l) => l && l.type === 'video'),
     p2 && p2.value.id)
   const cfgP = JSON.parse((await call('exact /dsh-startup/config')).body)
+  check('★ /config 的竖屏模板也带 __assetV', /^\d+$/.test(String((cfgP.template2P || {}).__assetV || '')), cfgP.template2P && cfgP.template2P.__assetV)
   check('/config 一并回传竖屏两套（预览换模板用）',
     !!cfgP.templateP && cfgP.templateP.id === 'archive-warm' && !!cfgP.template2P && cfgP.template2P.id === 'whale-girl-reveal',
     JSON.stringify({ p: cfgP.templateP && cfgP.templateP.id, p2: cfgP.template2P && cfgP.template2P.id }))
