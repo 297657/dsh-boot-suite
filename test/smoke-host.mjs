@@ -289,11 +289,11 @@ function inlinePayload(html) {
 console.log('\n[6] index.html 注入：结构化注入行（源: ' + REAL_INDEX.path + '）')
 const before = REAL_INDEX.html
 const rows = collectRows()
-check('发出了注入行（11 条：默认模板多一条 TEMPLATE 行）', rows.length === 11, String(rows.length))
+check('发出了注入行（12 条：默认模板多一条 TEMPLATE 行 + 手机 viewport 行）', rows.length === 12, String(rows.length))
 const duplicateDeliveryRows = []
 for (const fn of INJECT_LISTENERS) { fn(duplicateDeliveryRows); fn(duplicateDeliveryRows) }
 check('同一行表被重复通知时仍只注入一次',
-  duplicateDeliveryRows.length === 11 &&
+  duplicateDeliveryRows.length === 12 &&
   duplicateDeliveryRows.filter((r) => r.kind === 'html' && r.html.includes('dsh-startup-root')).length === 1,
   String(duplicateDeliveryRows.length))
 check('行表里有 style 行（首帧黑幕）', rows.some((r) => r.kind === 'style' && r.text.includes('#dsh-startup-root.dsu-boot')))
@@ -335,7 +335,7 @@ await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { templa
 {
   const rowsWithTpl = collectRows()
   const tplRow = rowsWithTpl.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE__')
-  check('选了模板时多一行 __DSH_STARTUP_TEMPLATE__（默认两幕共 11 行）', rowsWithTpl.length === 11, String(rowsWithTpl.length))
+  check('选了模板时多一行 __DSH_STARTUP_TEMPLATE__（默认两幕共 12 行）', rowsWithTpl.length === 12, String(rowsWithTpl.length))
   check('模板行带 id（来自插件自带 templates/）', !!tplRow && tplRow.value.id === 'archive-warm', tplRow && tplRow.value.id)
 }
 {
@@ -355,13 +355,13 @@ await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { templa
 {
   const rowsBad = collectRows()
   const tplBad = rowsBad.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE__')
-  check('非法的模板 id 被忽略并回落内置（11 行）', rowsBad.length === 11 && !!tplBad && tplBad.value.id === 'archive-warm', String(rowsBad.length))
+  check('非法的模板 id 被忽略并回落内置（12 行）', rowsBad.length === 12 && !!tplBad && tplBad.value.id === 'archive-warm', String(rowsBad.length))
 }
 await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { template: 'no-such-template' } }))
 {
   const rowsMissing = collectRows()
   const tplMissing = rowsMissing.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE__')
-  check('模板不存在时回落内置（不报错、11 行）', rowsMissing.length === 11 && !!tplMissing && tplMissing.value.id === 'archive-warm', String(rowsMissing.length))
+  check('模板不存在时回落内置（不报错、12 行）', rowsMissing.length === 12 && !!tplMissing && tplMissing.value.id === 'archive-warm', String(rowsMissing.length))
 }
 await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { template: '' } }))
 {
@@ -369,7 +369,7 @@ await call('exact /dsh-startup/config', 'POST', JSON.stringify({ patch: { templa
      不能少注入 __DSH_STARTUP_TEMPLATE__ 导致开机动画秒退。 */
   const rowsEmpty = collectRows()
   const tplEmpty = rowsEmpty.find((r) => r.kind === 'global' && r.name === '__DSH_STARTUP_TEMPLATE__')
-  check('空模板回落 archive-warm（仍 11 行）', rowsEmpty.length === 11, String(rowsEmpty.length))
+  check('空模板回落 archive-warm（仍 12 行）', rowsEmpty.length === 12, String(rowsEmpty.length))
   check('空模板回落时模板行 id = archive-warm', !!tplEmpty && tplEmpty.value.id === 'archive-warm', tplEmpty && tplEmpty.value.id)
 }
 

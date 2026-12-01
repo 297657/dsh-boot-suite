@@ -1629,3 +1629,81 @@
 @media (prefers-reduced-motion: reduce) {
   .dsu-trans-overlay { display: none !important; }
 }
+
+/* ════════════════════════════════════════════════════════════════════════
+ * 手机适配（dsh-go Android / iOS webview）
+ * ── 触控目标 ≥44px、竖屏铺满、隐藏键盘提示、缩小固定尺寸 ──
+ * ════════════════════════════════════════════════════════════════════════ */
+
+/* 触控设备：没有键盘，隐藏 <kbd> 提示 */
+@media (pointer: coarse) {
+  .dsu-hint kbd { display: none !important; }
+  .dsu-hint { font-size: 12px; }
+  /* 按钮加大到 44px 最小触控目标 */
+  .dsu-btn {
+    padding: 16px 32px;
+    font-size: 16px;
+    min-height: 44px;
+  }
+  .dsu-btn-en { font-size: 12px; }
+  /* 跳过按钮也加大 */
+  .dsu-skip {
+    font-size: 13px;
+    padding: 10px 16px;
+    min-height: 44px;
+  }
+  /* 去掉 hover 效果（触屏没 hover，残留高亮会卡住） */
+  .dsu-btn:hover::before { transform: translateX(-101%); }
+  .dsu-btn:hover { color: var(--dsu-ink); }
+  .dsu-btn:hover .dsu-btn-en { color: var(--dsu-box-ink); opacity: 0.62; }
+  .dsu-skip:hover { color: var(--dsu-muted); border-color: transparent; }
+}
+
+/* 窄屏（手机竖屏 ≤480px）：缩固定尺寸、调位置 */
+@media (max-width: 480px) {
+  /* 身份卡不要太宽 */
+  .dsu-card { min-width: 0; width: 88vw; }
+  /* 跳过按钮贴角 */
+  .dsu-skip { right: 12px; top: 12px; }
+  /* 环形准星在小屏上不要太大 */
+  .dsu-reticle { width: min(70vw, 52vh, 360px); height: min(70vw, 52vh, 360px); }
+  /* 主字在小屏上小一点 */
+  .dsu-main { font-size: clamp(20px, 6vw, 32px); }
+  /* 副标题 */
+  .dsu-sub { font-size: clamp(9px, 2.4vw, 13px); }
+  /* 四角装饰间距收紧 */
+  .dsu-corner { font-size: 9px; }
+  /* 顶部品牌块 */
+  .dsu-brand { font-size: 10px; }
+  /* 状态行 */
+  .dsu-status { font-size: 10px; }
+  /* 动作区上移，给按钮留空间 */
+  .dsu-action { top: 58%; gap: 10px; }
+  /* 提示文字 */
+  .dsu-hint { font-size: 11px; letter-spacing: 0.08em; }
+  /* 机框装饰层缩小 */
+  .dsu-tl-stage { width: 1280px; height: 720px; }
+  /* 色散故障层在小屏上降低 vmax 避免溢出卡顿 */
+  .dsu-glitch { width: 100vmax; height: 100vmax; }
+}
+
+/* 平板（481–768px）：适度调整 */
+@media (min-width: 481px) and (max-width: 768px) {
+  .dsu-card { min-width: 260px; }
+  .dsu-skip { right: 20px; top: 20px; }
+  .dsu-btn { padding: 14px 28px; min-height: 44px; }
+}
+
+/* 竖屏：舞台用 cover 填满而非 letterbox（JS fitStage 配合） */
+@media (orientation: portrait) and (max-width: 820px) {
+  .dsu-tl-stage {
+    /* JS 会设 transform scale；这里只保证溢出裁切 */
+    overflow: hidden;
+  }
+}
+
+/* 高 DPI 手机屏：减少重特效防卡顿 */
+@media (pointer: coarse) and (min-resolution: 2dppx) {
+  .dsu-glitch { opacity: 0.7; }
+  .dsu-scanline { opacity: 0.5; }
+}

@@ -163,10 +163,10 @@ try {
     sortKeys(r.json) === 'config,image,imageOk,imageSource,ok,video', sortKeys(r.json))
   check('/config ok=true', r.json && r.json.ok === true, r.json && String(r.json.ok))
   const CONFIG_KEYS = ['banner', 'bannerOpacity', 'fallbackDark', 'fallbackLight', 'image', 'imageFit',
-    'sidebarDark', 'sidebarLight', 'veilBlur', 'textShadow', 'veilDarkA', 'veilDarkB', 'veilLightA', 'veilLightB', 'colorMode',
+    'sidebarDark', 'sidebarLight', 'veilBlur', 'textShadow', 'inputOpacity', 'veilDarkA', 'veilDarkB', 'veilLightA', 'veilLightB', 'colorMode',
     /* v2.13.0 循环视频 */
     'bgMode', 'videoMode', 'videoId', 'videoRoots', 'videoShuffleMinutes']
-  check('config 恰好 20 个键（12 旧 + 5 循环视频 + 1 镜头模糊 + 1 色彩模式 + 1 文字阴影）',
+  check('config 恰好 21 个键（12 旧 + 5 循环视频 + 1 镜头模糊 + 1 色彩模式 + 1 文字阴影 + 1 输入框透明度）',
     sortKeys(r.json && r.json.config) === CONFIG_KEYS.slice().sort().join(','), sortKeys(r.json && r.json.config))
   const DEAD_KEYS = ['video', 'mode', 'placement', 'loopStart', 'loopEnd', 'oncePerSession',
     'waitForBoot', 'fadeOutMs', 'objectFit', 'opacity', 'playbackRate', 'fps']
@@ -252,7 +252,7 @@ try {
     try { disk = JSON.parse(raw) } catch { /* 下面会红 */ }
     check('落盘 JSON 可解析且无 BOM', !!disk && raw.charCodeAt(0) !== 0xFEFF)
     check('★ 落盘配置里没有旧视频时代字段', !!disk && DEAD_KEYS.every((k) => !(k in disk)), disk && Object.keys(disk).join(','))
-    check('落盘配置恰好 20 键（含文字阴影）', !!disk && sortKeys(disk) === CONFIG_KEYS.slice().sort().join(','), disk && sortKeys(disk))
+    check('落盘配置恰好 21 键（含文字阴影 + 输入框透明度）', !!disk && sortKeys(disk) === CONFIG_KEYS.slice().sort().join(','), disk && sortKeys(disk))
   }
 
   /* ── [6] /status ────────────────────────────────────────────────────── */

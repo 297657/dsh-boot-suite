@@ -220,8 +220,10 @@ ok(css.includes('#dsh-cw-bg > img'), '底图的 <img> 规则在位')
 ok(css.includes('object-fit: cover'), 'object-fit 生效')
 ok(css.includes('html.dsh-cw-light #dsh-cw-bg > .dsh-cw-veil { background: linear-gradient(rgba(253,250,254,.80), rgba(250,247,253,.68)); }'), '浅色主题压白纱')
 ok(css.includes('html.dsh-cw-dark #dsh-cw-bg > .dsh-cw-veil { background: linear-gradient(rgba(8,10,16,.74), rgba(6,8,14,.62)); }'), '深色主题压深纱')
-/* v2.13.11：镜头模糊只加在纱上（backdrop-filter 模糊纱后面的壁纸/视频，不动纱上面的文字） */
-ok(!css.includes('backdrop-filter'), 'veilBlur=0 时不生成模糊规则（默认完全不动）')
+/* v2.13.11：镜头模糊只加在纱上（backdrop-filter 模糊纱后面的壁纸/视频，不动纱上面的文字）
+   v2.16.19：输入框卡片自带毛玻璃（backdrop-filter），这里只检查「纱层」没有模糊规则 */
+const veilRule = (css.match(/html\.dsh-cw-\w+ #dsh-cw-bg > \.dsh-cw-veil \{[^}]*\}/g) || []).join('')
+ok(!veilRule.includes('backdrop-filter'), 'veilBlur=0 时纱层不生成模糊规则（默认完全不动）')
 const cssBlur55 = mod.__buildCss({ ...base, __imageOk: true, veilBlur: 55 })
 ok(cssBlur55.includes('-webkit-backdrop-filter: blur(13.2px)') && cssBlur55.includes('backdrop-filter: blur(13.2px)'), 'veilBlur=55 → 13.2px 模糊', String(cssBlur55.match(/blur\([^)]+\)/)))
 const cssBlur100 = mod.__buildCss({ ...base, __imageOk: true, veilBlur: 100 })
