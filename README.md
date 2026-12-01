@@ -5,7 +5,7 @@
 > 一个插件，两个半侧：**冷启动的仪式感**，和**进入聊天后的那张底图**。
 > v2.2.0 起**分幕是数据**：可以换成任意幕数（1~24）的模板。
 
-[![release](https://img.shields.io/github/v/release/LeeRolling/dsh-boot-suite?label=release)](https://github.com/LeeRolling/dsh-boot-suite/releases)
+[![release](https://img.shields.io/github/v/release/dsh-boot-suite-maintainer/dsh-boot-suite?label=release)](https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Web-lightgrey)](#安装)
 
@@ -40,17 +40,21 @@ DeepSeek Harness（DSH）冷启动时会先播六幕动画，播完进聊天，�
 
 ## 安装 --  本插件只做手机适配，所有链接信息均来自原作者
 
+> **下载渠道说明**：本仓库（`dsh-boot-suite-maintainer/dsh-boot-suite`）的安装/下载链接全部指向
+> 本仓库的 Release 与分支文件；原作者仓库（`LeeRolling/dsh-boot-suite`）仅在
+> 署名与模板商店数据源处引用。两者版本相互独立：本仓库 = 上游 + 手机适配补丁。
+
 ### 在线一键安装（GitHub 直连，无需网盘）
 
 打开 PowerShell，粘贴这一行：
 
 ~~~powershell
-irm https://raw.githubusercontent.com/LeeRolling/dsh-boot-suite/main/install-online.ps1 | iex
+irm https://raw.githubusercontent.com/dsh-boot-suite-maintainer/dsh-boot-suite/main/install-online.ps1 | iex
 ~~~
 
 或者直接下载最新版压缩包：
 
-https://github.com/LeeRolling/dsh-boot-suite/releases/latest/download/dsh-boot-suite-win.zip
+https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases/latest/download/dsh-boot-suite-win.zip
 
 > 安装前建议完全退出 DeepSeek Harness（窗口 + 托盘）。安装器默认会检查进程；命令行热装可用 `dsh plugin add link:...`，装完重启 DSH 生效。
 > 安装脚本会自动处理旧版残留；出问题运行包里的「诊断.cmd」。
