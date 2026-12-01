@@ -1,8 +1,8 @@
 # dsh-boot-suite · DSH Go 手机适配版
 
-> 本插件基于原作者的 dsh-boot-suite 进行改造，**只做手机（Android webview / dsh-go web 模式）适配**；
-> 原作品信息、署名与模板数据源均来自原作者，见文末致谢。
-> 桌面端（Windows）请使用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)。
+> 本插件基于原作者的 dsh-boot-suite 改造，原作品信息、署名与模板数据源均来自原作者，见文末致谢。
+> 改造集中在**手机端（Android webview / dsh-go web 模式）适配**；桌面端（Windows / Web）功能与原版一致，
+> 使用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)或本仓库均可。
 
 > **DeepSeek Harness 开机套件** —— 六幕开机动画 + 聊天壁纸。
 > 一个插件，两个半侧：**冷启动的仪式感**，和**进入聊天后的那张底图**。
@@ -10,7 +10,7 @@
 
 [![release](https://img.shields.io/github/v/release/dsh-boot-suite-maintainer/dsh-boot-suite?label=release)](https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![platform](https://img.shields.io/badge/platform-Android%20%7C%20Web-blue)](#安装)
+[![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Web-blue)](#安装)
 
 ![开机动画主画面](docs/hero.png)
 
@@ -57,17 +57,18 @@ dsh plugin --profile web add link:<解压路径>
 装好重启 web 模式生效。设置入口：DSH 设置页 →「启动动画」「聊天背景」。
 
 - 也可以在 Release 页直接下载 `dsh-boot-suite.tgz`
-- 手机端必装本适配版：原版视频是 AV1 编码，多数手机 webview 解不了
+- 手机端建议用本适配版：原版第二幕视频是 AV1 编码，多数手机 webview 解不了（本版已转码 H.264）
 
 ### 桌面端（Windows）
 
-本适配版**没有针对桌面改动**，桌面请用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)；
-如果坚持用本仓库，安装方式与原版相同（双击 `安装.cmd` / `dsh plugin --profile desktop add link:<仓库路径>`）。
+桌面端功能与原版一致，安装方式不变：双击仓库根目录的 **`安装.cmd`**，或
+`dsh plugin --profile desktop add link:<仓库路径>`（建议先完全退出 DSH）。
+也可以直接使用[上游原版](https://github.com/LeeRolling/dsh-boot-suite)。
 
 ### npm
 
-npm 上的 `dsh-boot-suite` 是**原作者发布的上游版本**，不是本适配版。
-装 npm 包等于装原版（无手机适配）；要手机适配请用上面 Release 的 `dsh-boot-suite.tgz`。
+npm 上的 `dsh-boot-suite` 是原作者发布的上游版本（桌面端可直接用）；
+需要手机适配时，请用上面 Release 的 `dsh-boot-suite.tgz`。
 
 ---
 
