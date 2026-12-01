@@ -260,5 +260,12 @@ if (!fs.existsSync(revealMp4)) throw new Error('缺少竖屏第二幕视频 whal
 if (fs.statSync(revealMp4).size < 2000000) throw new Error('竖屏第二幕视频疑似不完整或丢了音轨')
 if (!hostSrcV2170.includes('act2VideoSound')) throw new Error('host-startup 缺少第二幕视频原声开关')
 if (!splashSrc.includes('retryBlockedVideoAudio')) throw new Error('splash.js 缺少「手势后补放视频原声」重试')
+/* v2.17.4：模板素材必须带版本戳，否则 WebView 24h 缓存会一直放旧文件（换素材不生效） */
+if (!splashSrc.includes('tplAssetQuery')) throw new Error('splash.js 缺少素材版本戳 tplAssetQuery')
+if (!splashSrc.includes("tplAssetQuery(TEMPLATE)'") && !splashSrc.includes('tplAssetQuery(TEMPLATE)')) {
+  throw new Error('splash.js 素材 URL 没带版本戳')
+}
+if (!hostSrcV2170.includes('__assetV')) throw new Error('host-startup 没有为模板素材生成版本戳')
+if (!splashSrc.includes('video unmute after meta')) throw new Error('splash.js 缺少元数据后重试出声')
 if (!fs.existsSync(path.join(root, 'templates/whale-girl-reveal/NOTICE.md'))) throw new Error('缺少 whale-girl-reveal NOTICE')
 console.log('ok  package.json version=' + pkg.version + '，无 BOM，关键文件齐全（含更新前回滚 checkpoint）');
