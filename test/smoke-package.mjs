@@ -256,6 +256,9 @@ if (!Array.isArray(revealJson.layers) || !revealJson.layers.some((l) => l && l.t
 }
 const revealMp4 = path.join(root, 'templates/whale-girl-reveal/assets/whale-girl-reveal.mp4')
 if (!fs.existsSync(revealMp4)) throw new Error('缺少竖屏第二幕视频 whale-girl-reveal.mp4')
-if (fs.statSync(revealMp4).size < 500000) throw new Error('竖屏第二幕视频疑似不完整')
+/* v2.17.3：素材必须带音轨（用户要的是片子里那句欢迎语），体积随之变大 */
+if (fs.statSync(revealMp4).size < 2000000) throw new Error('竖屏第二幕视频疑似不完整或丢了音轨')
+if (!hostSrcV2170.includes('act2VideoSound')) throw new Error('host-startup 缺少第二幕视频原声开关')
+if (!splashSrc.includes('retryBlockedVideoAudio')) throw new Error('splash.js 缺少「手势后补放视频原声」重试')
 if (!fs.existsSync(path.join(root, 'templates/whale-girl-reveal/NOTICE.md'))) throw new Error('缺少 whale-girl-reveal NOTICE')
 console.log('ok  package.json version=' + pkg.version + '，无 BOM，关键文件齐全（含更新前回滚 checkpoint）');
