@@ -1,3 +1,12 @@
+## [2.16.26] — 2026-12-02
+
+- 修复（关键）：竖屏下欢迎页被撑爆——WELCOME TO 被顶出屏幕上沿、中间出现一条黑带（白色只剩 "ESS"）。根因是小屏媒体查询里的 `.dsu-glitch { width:100vmax; height:100vmax }` 命中了 finale 加在 `.dsu-w1/.dsu-w2/.dsu-w4` 上的同一个类，标题被撑成 391×913 的巨块。改为只作用于不带 `data-text` 的装饰故障层；同时把 `data-text` 的写入排到加类之前，避免中间闪一帧巨块。竖屏 ≤480px 才命中，横屏一直正常，与现场观察一致。
+- 修复：欢迎页垂直定位不再用 `top:45% + translateY(-50%)`（两个百分比参照不同源，视口高度一有出入就整体下坠），改为四边贴满 + flex 居中，视觉重心用 `padding-bottom:8vh` 保留。
+- 修复：`splash.css` 未带缓存戳，手机 WebView 缓存旧样式导致"改了不生效"。现在与 `splash.js` 一致带 `?t=`，并补断言。
+- 修复：第二幕衔接时视频被反复"暂停→拉起"——dissolve 期间 Chromium 判定视频不可见而自动暂停，原 260ms 定时器立刻拉回，形成每 260ms 一次的 play/first-frame 循环（画面闪帧）。现在仅在页面可见且视频已 visible 时恢复，并加 500ms 冷却打断循环条件。
+- 修复：关闭 Android WebView 的字体自动放大（`text-size-adjust:100%`，宿主 CRITICAL_CSS + 根节点双写），并在欢迎页兜底按实测字号钉回设计值，防止个别 WebView 版本忽略该属性。
+- 版本 2.16.26。
+
 ## [2.16.18] — 2026-11-30
 
 - 修复：与 dsh-any-background 0.5.1 同开时启动卡死。根因是主题观察者监听 html/body 的任意属性：第三方插件每次写 :root 的 style 都会触发 syncCaptionProbe 往 head 塞一个空 style；any-background 的全局 head 观察者又把这次 childList 变成一次全量 pass，继续写 :root，形成每秒数百次的死循环。现在只在主题真正变化时重测窗口按钮色，观察范围收窄到 class / data-ds-theme-source / data-ds-dark-theme。

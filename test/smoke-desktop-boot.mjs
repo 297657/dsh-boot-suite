@@ -223,8 +223,9 @@ console.log('\n[1] Host 没注入（桌面端 file:// + IPC 形态）→ 自举'
   check('建了 #dsh-startup-root', !!root)
   check('根节点带 dsu-boot（首屏黑幕态）', root && root.className.indexOf('dsu-boot') !== -1, root && root.className)
   check('锁住了 <html> 滚动（dsu-lock）', s.html.classList.contains('dsu-lock'))
-  const link = tags(s, (e) => e.tagName === 'LINK' && e.href === '/dsh-startup/splash.css')[0]
+  const link = tags(s, (e) => e.tagName === 'LINK' && String(e.href || '').indexOf('/dsh-startup/splash.css') === 0)[0]
   check('挂了 splash.css 样式表', !!link, link && link.href)
+  check('splash.css 带时间戳绕缓存', link && /splash\.css\?t=\d+$/.test(String(link.href)), link && link.href)
   const script = tags(s, (e) => e.tagName === 'SCRIPT' && String(e.src || '').indexOf('/dsh-startup/splash.js') === 0)[0]
   check('挂了 splash.js 运行时', !!script, script && script.src)
   check('splash.js 带时间戳绕缓存', script && /splash\.js\?t=\d+$/.test(String(script.src)), script && script.src)

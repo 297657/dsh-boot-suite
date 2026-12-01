@@ -21,6 +21,14 @@
 }
 
 #dsh-startup-root {
+  /* v2.16.26（手机适配）：关掉 Android WebView 的字体自动放大（font boosting）。
+     竖屏时 Blink 判定"正文宽度远小于布局视口"，会把小字号文字成倍放大；
+     欢迎页 W2 的黑框被撑到 270px 高，整块溢出屏幕，表现为
+     「WELCOME TO 被顶出上沿 + 中间一条黑带」。横屏宽度大不触发，所以只有竖屏坏。
+     这两行必须写在根节点上，子元素会继承。 */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+
   /* —— 配色（浅色 / 参考片色板）—— */
   --dsu-bg: #e5e3df;
   --dsu-bg-2: #eceae6;
@@ -615,14 +623,22 @@
 /* ── 终幕：WELCOME ─────────────────────────────────────────────────────── */
 .dsu-welcome {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 45%;
-  transform: translateY(-50%);
+  inset: 0;
   z-index: 30;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   align-items: center;
+  /* v2.16.26（手机适配）：竖屏下欢迎页掉到屏幕最下方。
+     原实现 top:45% + translateY(-50%)：百分比锚点取的是容器高度，
+     而 translateY(-50%) 回拉的是元素自身高度。手机竖屏 WebView 里
+     视口高度与 #dsh-startup-root 实高不一致时，两个百分比用的不是同一个
+     参照，锚点偏低、回拉不够，整块就被压到下半屏（横屏视口矮，误差小，
+     所以只有竖屏看得出来）。
+     改成四边贴满 + flex 居中：垂直定位只由容器决定，任何视口都不会漂。
+     视觉重心仍比几何中心略高 4vh —— 用 padding-bottom 实现，不用百分比锚点。 */
+  padding-bottom: 8vh;
+  box-sizing: border-box;
   opacity: 0;
   pointer-events: none;
   transition: opacity 420ms ease;
@@ -1683,8 +1699,14 @@
   .dsu-hint { font-size: 11px; letter-spacing: 0.08em; }
   /* 机框装饰层缩小 */
   .dsu-tl-stage { width: 1280px; height: 720px; }
-  /* 色散故障层在小屏上降低 vmax 避免溢出卡顿 */
-  .dsu-glitch { width: 100vmax; height: 100vmax; }
+  /* v2.16.26（手机适配·关键修复）：这条原本是给「背景故障层」用的，
+     但它命中了欢迎页标题 .dsu-w1/.dsu-w2/.dsu-w4 —— finale 给它们加 .dsu-glitch
+     做色散时，三块文字被撑成 391×913(vmax) 的巨块：
+       黑框 W2 变成 y272+h272 的横带（白字只剩 "ESS"），
+       WELCOME TO 被顶出屏幕外。
+     竖屏宽度 ≤480 才命中，横屏不触发 —— 这正是"只有竖屏坏"的原因。
+     改成只作用于不带 data-text 的纯装饰故障层（标题一定带 data-text）。 */
+  .dsu-glitch:not([data-text]) { width: 100vmax; height: 100vmax; }
 }
 
 /* 平板（481–768px）：适度调整 */
