@@ -267,5 +267,12 @@ if (!splashSrc.includes("tplAssetQuery(TEMPLATE)'") && !splashSrc.includes('tplA
 }
 if (!hostSrcV2170.includes('__assetV')) throw new Error('host-startup 没有为模板素材生成版本戳')
 if (!splashSrc.includes('video unmute after meta')) throw new Error('splash.js 缺少元数据后重试出声')
+/* v2.17.5：视频声音改走 WebAudio（绕开 WebView 的媒体手势策略） */
+if (!splashSrc.includes('vWebAudio')) throw new Error('splash.js 缺少视频 WebAudio 通道')
+if (!splashSrc.includes('video webaudio play')) throw new Error('splash.js 缺少 WebAudio 起播诊断')
+if (!revealJson.assets || !revealJson.assets['whale-girl-audio']) throw new Error('竖屏模板缺少自带音频槽')
+const revealAudio = path.join(root, 'templates/whale-girl-reveal/assets/whale-girl-audio.m4a')
+if (!fs.existsSync(revealAudio)) throw new Error('缺少竖屏第二幕音轨 whale-girl-audio.m4a')
+if (fs.statSync(revealAudio).size < 80000) throw new Error('竖屏第二幕音轨疑似不完整')
 if (!fs.existsSync(path.join(root, 'templates/whale-girl-reveal/NOTICE.md'))) throw new Error('缺少 whale-girl-reveal NOTICE')
 console.log('ok  package.json version=' + pkg.version + '，无 BOM，关键文件齐全（含更新前回滚 checkpoint）');

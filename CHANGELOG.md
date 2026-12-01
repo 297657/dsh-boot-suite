@@ -1,3 +1,18 @@
+## [2.17.5] — 2026-12-02
+
+- 修复（第二幕仍然没声音的最后一层）：日志这次把因果钉死了 ——
+  `video meta … 960x1200`（缓存已修好、素材确实带音轨）、
+  `video audio blocked (NotAllowedError)`、`video unmute after meta failed (NotAllowedError)`，
+  而同一页面的 `voice played … ctx=running` 六句全部正常。结论：宿主 WebView 对 `<video>`
+  执行「媒体必须由手势直接触发」的策略，十几秒后才起播的第二幕被判 NotAllowedError，
+  怎么 `play()` 都不行；但 **WebAudio 通道（首幕配音用的那条）是通的**。
+- 改法：视频图层支持 `audio` 槽（模板 `assets` 里登记一份 `.m4a`）。声明了之后 `<video>`
+  恒静音，声音在视频真正 `playing` 时由 WebAudio 播放 —— 与画面同刻起，不依赖媒体元素权限。
+  模板 `whale-girl-reveal` 增加 `assets: {"whale-girl-audio": "whale-girl-audio.m4a"}`，
+  视频图层 `"audio": "whale-girl-audio"`。诊断行：`video webaudio play / done`。
+- 兼容：没有 AudioContext 的环境自动退回原来的「<video> 直接出声」。
+- 版本 2.17.5。
+
 ## [2.17.4] — 2026-12-02
 
 - 修复（真凶找到了）：重启后第二幕仍没声音，日志证据是 `video meta whale-girl-reveal.mp4 720x404` ——
