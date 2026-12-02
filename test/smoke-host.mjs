@@ -132,11 +132,11 @@ check('没有 Config 导出（普通对象不是 schemastery schema）', mod.Con
 
 console.log('\n[2] apply(ctx)：路由与注入')
 mod.apply(ctx)
-check('注册了 47 条路由（开机动画 36 + 聊天壁纸 11）', ROUTES.size === 47, [...ROUTES.keys()].join(' | '))
+check('注册了 47 条路由（开机动画 36 + 聊天壁纸 12）', ROUTES.size === 48, [...ROUTES.keys()].join(' | '))
 check('F-03 新路由：frame-session', ROUTES.has('exact /dsh-startup/frame-session'))
 check('F-03 新路由：template-frame', ROUTES.has('prefix /dsh-startup/template-frame'))
 check('注册了 1 个 tapIndex', TAPS.length === 1)
-check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 11）', effects === 12, String(effects))
+check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 12）', effects === 13, String(effects))
 
 console.log('\n[3] 静态路由')
 let r = await call('exact /dsh-startup/splash.css')

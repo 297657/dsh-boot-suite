@@ -125,7 +125,7 @@ const wallRoutes = [...routes.keys()].filter((k) => k.includes('/chat-wallpaper/
 check('★ v2.13.0 循环视频路由存在（/videos、/video、/video-preview、/videos/delete、/videos/roots）',
   ['/chat-wallpaper/videos', '/chat-wallpaper/video', '/chat-wallpaper/video-preview',
     '/chat-wallpaper/videos/delete', '/chat-wallpaper/videos/roots'].every((p) => routes.has('exact ' + p)))
-check('壁纸路由数量 = 11', wallRoutes.length === 11, wallRoutes.join(' | '))
+check('壁纸路由数量 = 12', wallRoutes.length === 12, wallRoutes.join(' | '))
 check('tapIndex 只注册 1 次', taps === 1, String(taps))
 /* 2.1.1 的坑：把 <script> 包进 html 行，桌面端页面侧解释器按文本插入，脚本永不执行，
    开机动画整段消失。运行时脚本必须是 script-src 这种一等公民行。 */

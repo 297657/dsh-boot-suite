@@ -148,12 +148,12 @@ try {
     'exact /chat-wallpaper/videos', 'exact /chat-wallpaper/video', 'exact /chat-wallpaper/video-preview',
     'exact /chat-wallpaper/videos/delete', 'exact /chat-wallpaper/videos/roots',
   ]
-  check('恰好 11 条 /chat-wallpaper/* 路由', wallPaths.length === 11, String(wallPaths.length) + '：' + wallPaths.join(' | '))
+  check('恰好 12 条 /chat-wallpaper/* 路由', wallPaths.length === 12, String(wallPaths.length) + '：' + wallPaths.join(' | '))
   check('十一条路由路径与新契约一致', wantPaths.every((p) => ROUTES.has(p)), wallPaths.join(' | '))
   check('★ v2.13.0 循环视频路由都在（/videos、/video、/video-preview、/videos/delete、/videos/roots）',
     ['/chat-wallpaper/videos', '/chat-wallpaper/video', '/chat-wallpaper/video-preview',
       '/chat-wallpaper/videos/delete', '/chat-wallpaper/videos/roots'].every((p) => ROUTES.has('exact ' + p)))
-  check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 11）', effects === 12, String(effects))
+  check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 12）', effects === 13, String(effects))
 
   /* ── [3] /config ────────────────────────────────────────────────────── */
   console.log('\n[3] GET /config：顶层键与 config 字段都是新契约（含 video 对象）')
@@ -590,6 +590,39 @@ try {
   rootsRes = await callJson('exact /chat-wallpaper/videos')
   check('remove 后 /videos.roots 不再含该目录',
     !(rootsRes.json.roots || []).some((root) => root.path.toLowerCase().includes('custom-loops')), JSON.stringify(rootsRes.json.roots))
+
+  /* v2.16.18（手机适配）：POST /upload-image —— 系统文件选择器上传图片到丢图目录 */
+  {
+    const route = ROUTES.get('exact /chat-wallpaper/upload-image')
+    check('★ 新路由 /upload-image 已注册', !!route, String(!!route))
+    const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+    const saved = await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', pngBytes, '/chat-wallpaper/upload-image', { 'x-filename': 'phone-photo.png' })
+      route.handler(req, res)
+      req.flush()
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+    })
+    check('★ 上传 png → 200、落盘到丢图目录',
+      saved.res.statusCode === 200 && saved.json && saved.json.ok === true &&
+      fs.existsSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')) &&
+      fs.readFileSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')).equals(pngBytes),
+      JSON.stringify(saved.json))
+    const bad = await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', pngBytes, '/chat-wallpaper/upload-image', { 'x-filename': 'evil.sh' })
+      route.handler(req, res)
+      req.flush()
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+    })
+    check('★ 上传非法扩展名 → 400', bad.res.statusCode === 400, JSON.stringify(bad.json))
+    r = await callJson('exact /chat-wallpaper/config')
+    check('★ 上传后 /config imageSource = your-library（丢图目录最新那张自动生效）',
+      r.json && r.json.imageSource === 'your-library', r.json && r.json.imageSource)
+    r = await postJson('exact /chat-wallpaper/set', { image: 'phone-photo.png' })
+    check('★ 上传后可直接按文件名选中',
+      r.json && r.json.applied && String(r.json.applied.image || '').endsWith('phone-photo.png'), JSON.stringify(r.json && r.json.applied))
+  }
 
   /* v2.14.0：壁纸路由接入信任栅栏（connection.requestRejection 返回状态码时直接拒绝） */
   const deniedRes = await callJson('exact /chat-wallpaper/config', 'GET', undefined, '/chat-wallpaper/config?__deny=1')
