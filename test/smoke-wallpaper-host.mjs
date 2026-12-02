@@ -148,12 +148,12 @@ try {
     'exact /chat-wallpaper/videos', 'exact /chat-wallpaper/video', 'exact /chat-wallpaper/video-preview',
     'exact /chat-wallpaper/videos/delete', 'exact /chat-wallpaper/videos/roots',
   ]
-  check('恰好 12 条 /chat-wallpaper/* 路由', wallPaths.length === 12, String(wallPaths.length) + '：' + wallPaths.join(' | '))
+  check('恰好 13 条 /chat-wallpaper/* 路由', wallPaths.length === 13, String(wallPaths.length) + '：' + wallPaths.join(' | '))
   check('十一条路由路径与新契约一致', wantPaths.every((p) => ROUTES.has(p)), wallPaths.join(' | '))
   check('★ v2.13.0 循环视频路由都在（/videos、/video、/video-preview、/videos/delete、/videos/roots）',
     ['/chat-wallpaper/videos', '/chat-wallpaper/video', '/chat-wallpaper/video-preview',
       '/chat-wallpaper/videos/delete', '/chat-wallpaper/videos/roots'].every((p) => ROUTES.has('exact ' + p)))
-  check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 12）', effects === 13, String(effects))
+  check('用了 ctx.effect 管理生命周期（开机动画 1 + 壁纸 13）', effects === 14, String(effects))
 
   /* ── [3] /config ────────────────────────────────────────────────────── */
   console.log('\n[3] GET /config：顶层键与 config 字段都是新契约（含 video 对象）')
@@ -622,6 +622,51 @@ try {
     r = await postJson('exact /chat-wallpaper/set', { image: 'phone-photo.png' })
     check('★ 上传后可直接按文件名选中',
       r.json && r.json.applied && String(r.json.applied.image || '').endsWith('phone-photo.png'), JSON.stringify(r.json && r.json.applied))
+
+    /* v2.16.18（手机适配）：POST /images/delete —— 手机端删除已选的用户图 */
+    const delBad = await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', JSON.stringify({ name: '__default__' }), '/chat-wallpaper/images/delete')
+      const droute = ROUTES.get('exact /chat-wallpaper/images/delete')
+      droute.handler(req, res)
+      req.flush()
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+    })
+    check('★ 删除内置哨兵 → 400（内置图删不掉）', delBad.res.statusCode === 400, JSON.stringify(delBad.json))
+    const delOk = await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', JSON.stringify({ name: 'phone-photo.png' }), '/chat-wallpaper/images/delete')
+      const droute = ROUTES.get('exact /chat-wallpaper/images/delete')
+      droute.handler(req, res)
+      req.flush()
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+    })
+    check('★ 删除用户图 → 200（目录里还有内置图兜底，无需回落改配置）',
+      delOk.res.statusCode === 200 && delOk.json && delOk.json.ok === true &&
+      !fs.existsSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')),
+      JSON.stringify(delOk.json))
+    /* 上传一张新的并选中，删掉它 → 当前图没了、目录里没有别的用户图 → 回落内置 */
+    await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', Buffer.from([0x89, 0x50, 0x4e, 0x47]), '/chat-wallpaper/upload-image', { 'x-filename': 'solo.png' })
+      ROUTES.get('exact /chat-wallpaper/upload-image').handler(req, res)
+      req.flush()
+      resolve(res)
+    })
+    r = await postJson('exact /chat-wallpaper/set', { image: 'solo.png' })
+    const delSolo = await new Promise((resolve) => {
+      const res = fakeRes()
+      const req = new FakeReq('POST', JSON.stringify({ name: 'solo.png' }), '/chat-wallpaper/images/delete')
+      ROUTES.get('exact /chat-wallpaper/images/delete').handler(req, res)
+      req.flush()
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+    })
+    check('★ 删掉唯一用户图 → fellBack=true 且配置回落内置默认',
+      delSolo.json && delSolo.json.fellBack === true, JSON.stringify(delSolo.json))
+    r = await callJson('exact /chat-wallpaper/config')
+    check('★ 删除后 /config 回落 builtin、imageOk=true（壁纸绝不空白）',
+      r.json && r.json.imageSource === 'builtin' && r.json.imageOk === true,
+      JSON.stringify({ src: r.json && r.json.imageSource, ok: r.json && r.json.imageOk }))
   }
 
   /* v2.14.0：壁纸路由接入信任栅栏（connection.requestRejection 返回状态码时直接拒绝） */
