@@ -3,7 +3,7 @@
   "id": "550c-homage",
   "name": "550C 复刻（地球仪版）",
   "author": "DeepSeek",
-  "adaptedBy": "LeeRolling · 手机适配 dsh-boot-suite-maintainer",
+  "adaptedBy": "本仓库维护",
   "license": "MIT",
   "version": "0.1.0",
   "description": "照 550C 的节奏复刻：字符细雨→汇聚成球→自转→身份核验→散成 WELCOME BACK。主视觉是字符粒子地球（纯 canvas）。",
