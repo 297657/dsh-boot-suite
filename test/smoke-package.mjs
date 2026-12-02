@@ -270,9 +270,21 @@ if (!splashSrc.includes('video unmute after meta')) throw new Error('splash.js �
 /* v2.17.5：视频声音改走 WebAudio（绕开 WebView 的媒体手势策略） */
 if (!splashSrc.includes('vWebAudio')) throw new Error('splash.js 缺少视频 WebAudio 通道')
 if (!splashSrc.includes('video webaudio play')) throw new Error('splash.js 缺少 WebAudio 起播诊断')
-if (!revealJson.assets || !revealJson.assets['whale-girl-audio']) throw new Error('竖屏模板缺少自带音频槽')
-const revealAudio = path.join(root, 'templates/whale-girl-reveal/assets/whale-girl-audio.m4a')
-if (!fs.existsSync(revealAudio)) throw new Error('缺少竖屏第二幕音轨 whale-girl-audio.m4a')
-if (fs.statSync(revealAudio).size < 80000) throw new Error('竖屏第二幕音轨疑似不完整')
+/* 1.9.1：第二幕静音，音频素材已清理（用户要求把残留清干净）。
+   约定：模板不声明 audio 槽 且 assets/ 里不留 .m4a —— 只要没有残留，就不会有人误以为还有声音；
+   要恢复语音就把文件与槽重新加回来，下面的断言会自动接管校验。 */
+const whaleLayer = (revealJson.layers || []).find((l) => l && l.type === 'video')
+const revealAssetsDir = path.join(root, 'templates/whale-girl-reveal/assets')
+const m4aLeft = fs.readdirSync(revealAssetsDir).filter((n) => /\.m4a$/i.test(n))
+if (whaleLayer && whaleLayer.audio) {
+  const slot = String(whaleLayer.audio)
+  const file = (revealJson.assets || {})[slot]
+  if (!file) throw new Error('视频层声明了音频槽 ' + slot + '，但 assets 里没有对应文件')
+  if (!m4aLeft.includes(file)) throw new Error('音频槽 ' + slot + ' 指向的文件不存在：' + file)
+} else if (m4aLeft.length) {
+  throw new Error('第二幕已关闭语音，但 assets/ 里还剩音轨文件：' + m4aLeft.join(', '))
+} else if (revealJson.assets && Object.keys(revealJson.assets).length) {
+  throw new Error('第二幕已关闭语音，但 template.json 里还留着 assets 声明')
+}
 if (!fs.existsSync(path.join(root, 'templates/whale-girl-reveal/NOTICE.md'))) throw new Error('缺少 whale-girl-reveal NOTICE')
 console.log('ok  package.json version=' + pkg.version + '，无 BOM，关键文件齐全（含更新前回滚 checkpoint）');

@@ -73,8 +73,7 @@
           "t": 8200,
           "opacity": 1
         }
-      ],
-      "audio": "whale-girl-audio"
+      ]
     },
     {
       "id": "scan",
@@ -310,9 +309,6 @@
       ]
     }
   ],
-  "assets": {
-    "whale-girl-audio": "whale-girl-audio.m4a"
-  },
   "effects": [
     {
       "type": "bloom",
