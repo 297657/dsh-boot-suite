@@ -15,10 +15,230 @@
 | 1.8.0 | 2.17.7 | 欢迎语改 TTS 单句 + 柔化链 |
 | 1.9.0 | 2.17.8 | 音色克隆到参考视频的声线 + 语速回调 |
 | 1.10.0 | 2.17.8（行为不变，仅客户端渲染） | 壁纸常驻 + 面板浓度滑杆 + 整屏阅读页实底 + 横竖屏双壁纸 |
+| 1.11.0 | 上游 main cw-134 | 跟进上游：模型选择弹层吞壁纸（浮层白名单 + 弹层视口守卫） |
+| 1.12.0 | 2.17.8（仅修 bug） | 壁纸换不了（?v=/landscapeImage 两处真 bug）+ 设置页整屏黑/窗口全透明 + 空闲期不再读布局 |
 
 `package.json` 的 `upstreamVersion` 保留上游基线（当前 2.17.7）：更新检查只跟它比，
 否则本仓库降到 1.x 后，上游每个 release 都会被误判成「有更新」，一点就把本地改动覆盖掉。
 旧文档里出现的 2.17.x 字样是历史标记，不再改动（便于和交接记录对得上）。
+
+---
+
+## [1.13.0] — 2026-12-03
+
+两条线：修三处真实的内存/观察者泄漏（用户反馈「卡顿、怀疑内存泄漏」），
+以及一次关于「写入被拒」的排查结论（结论是它**不是**权限问题）。
+
+### 一、观察者与定时器泄漏（客户端 BUILD `cw-136` → `cw-137`）
+
+三处同型 bug：**只创建、不回收**。
+
+| 位置 | 原来 | 后果 |
+|---|---|---|
+| `startContrast()` 布局失效观察者 | `new MutationObserver(...).observe(...)` 裸创建，无引用 | 永远无法 disconnect；挂文档级 `childList+subtree`，每次 DOM 变更跑一遍 `invalidate`（含多次 `closest()`） |
+| `watchTheme()` 的 `bgWatch` | 没有 `if (bgWatch) return` 闸门 | 每次调用多建一个，全部常驻；切 body 时每个都跑一遍 `mountBg` |
+| `teardown()` | 只 `observer.disconnect()` | 另两个观察者断开后仍在跑，各自捕获整块 client 闭包（含缓存与定时器引用），永不释放 |
+
+`layoutWatch` 另有一层隐蔽性：它所在的分支被 `if (!contrastDoneBound)` 包着，
+而这个闸门**永不复位**，所以「只建一次、从不回收」。修法是把两类资源拆开：
+
+- `contrastDoneBound` 继续只守 `window.addEventListener('dsh-startup:done')`
+  —— 那确实只能绑一次，跟着复位会让监听器每次累加；
+- `layoutWatch` 改成每轮「先断后建」，并在 `stopContrast()` 里释放。
+
+`teardown()` 现在把 `observer` / `layoutWatch` / `bgWatch` 三个都断开并置空。
+
+**性能对照**（300 条 markdown 的长会话 DOM，20 秒虚拟时间）：
+
+| 指标 | cw-134 | cw-135 |
+|---|---|---|
+| tick 次数 | 53 | 16 |
+| `querySelectorAll` | 168 | 9 |
+| `getBoundingClientRect` | 53 | 0 |
+| `elementFromPoint` | 53 | 0 |
+
+（cw-135 就把热路径的 `chatOnTop()` 整段拆了，这一版是补上观察者侧的回收。）
+
+### 二、关于「写入被拒」的结论：**不是 Windows 权限问题**
+
+用户在完全权限下仍观察到我的写入失败（`D:\tmp`、`D:\dsh-boot-suite`、`%TEMP%`、
+`~\.dsh` 全部 `Access denied`）。实测结论：
+
+- `whoami /groups` 显示 **High Mandatory Level**（S-1-16-12288），不是受限令牌；
+- `icacls` 显示 `jxwl`（`WIN-BV7V3T8P5P2\jxwl`）在每个目标上都有 **Full Control**，
+  `D:\tmp` / `D:\dsh-boot-suite` 还有 `Authenticated Users:(M)`；
+- **约 40 分钟后同样的写入全部成功**，无需任何改动。
+
+所以那不是持久权限问题，也不是 ACL 缺失，而是**会话期内的临时拦截**：
+同一会话的不同时刻行为不同。附带影响是 `%TEMP%` 写不进去会让 trio
+（`smoke-wallpaper-host` / `smoke-wallpaper-http` / `smoke-merge`）报 `EPERM`
+无法建临时目录 —— 这些是环境噪声，不是代码失败，把 `TEMP` 指到可写目录即恢复。
+
+**重要的自我纠正**：那次「回滚失败」并不是我没执行，而是复制被拒；
+`edit` / `write` 走的是另一条路径，**一直可用** —— 三个新测试文件与备份都真实落盘了。
+以后遇到 pwsh 写入被拒，应立刻改用文件工具，而不是等它自己恢复。
+
+### 三、profile 配置修复（配合本次救援）
+
+- 从 `dsh.profile.bundles` 移除 `@deepseek-ai/dsh-experimental-cot-translation-bundle`：
+  它被写进 bundles 但既不在 `dependencies` 也不在 `node_modules`，启动期无法解析。
+  该包本身是**官方实验性包**（思考过程机器翻译，全部版本为 alpha/rc，硬依赖
+  特定 cordis alpha 内核），要启用得按内核版本匹配着装，不能只写一行 bundle 名。
+- `agent-default-model` 的 `provider: trae` → `magpie`、`model` → `kilo/kilo-auto/free`：
+  `trae` 在同文件配置的 provider 列表（magpie / dsh-model-free / dsh-model-siliconflow）
+  里并不存在。
+
+配置备份：`D:\deepseek_harness\profile-backup-20261203-170455-before-fix\`。
+
+### 测试
+
+- 新增 `test/smoke-observer-leak.mjs`（10 项）：用可观测的 `MutationObserver` 桩跑真
+  `client.js`，断言「反复 apply / watchTheme 不叠加观察者、不叠加定时器、teardown 全回收、
+  teardown 后可重建」。
+- 做了变异测试：去掉 `stopContrast` 里的 disconnect → 立刻 4 项失败，
+  且报出精确症状 `1 → 4`（每次 apply 叠一个），证明断言有判别力。
+  另一处 `startContrast` 里的「先断后建」未被变异检出 —— 因为它前面的
+  `stopContrast()` 已经先释放了，那行是防御性冗余，**如实记录**而非假装覆盖。
+- 复测全过：`smoke-client` 107、`smoke-wallpaper-host` 153、`smoke-wallpaper-http` 23、
+  `smoke-wallpaper-cw135` 20、`smoke-shell-guard` 11、`smoke-observer-leak` 10、
+  `smoke-merge` 35、`smoke-wallpaper-panel`、`smoke-prefix` 15、`smoke-open-path` 28。
+
+### 已知未做
+
+- 手机端仍未实机回归（历史遗留，未变）。
+- 卡顿只做了「减少无效 DOM 读取 + 修观察者泄漏」两件事，没有做真实的长时间
+  内存曲线测量；如需确证泄漏已止血，建议重启后观察
+  `Get-Process 'DeepSeek Harness' | Measure-Object WorkingSet64 -Sum` 随时间的变化。
+
+---
+
+## [1.12.1] — 2026-12-03
+
+**修 1.12.0 自己引入的严重回归：整个程序变黑，只剩输入框有底色，一动就更黑。**
+
+### 根因（我的错，记清楚）
+
+`scanEdgePanels()` 在 `lib/client.js` 里**定义了两遍**。JS 里同名函数声明是后面的赢，
+所以从 v2.16.32 起：
+
+- 第一份（含 `leftAll`/`rightAll`、`depth ≤ 8`、认 `fullPage`）——**一直是死代码**；
+- 第二份（`depth ≤ 4`、宽度上限 `vw*0.75`、不认全屏）——实际生效。
+
+1.12.0 里我把它当成「重复定义」把第二份删了（还专门写了注释说删得对）。
+结果那份**从来没跑过的全屏扫描活了过来**：
+
+1. 它的 `fullPage` 分支把 `width ≥ vw*0.9 && height ≥ vh*0.8` 的容器也当成「右侧面板」；
+2. 应用外壳必然满足这个几何条件 → 外壳被选为 `right`；
+3. 外壳随后被涂 `chromePanel`（暗色 `rgba(8,11,18,.72)`），**铺满整个窗口**；
+4. 输入框卡片另有自己的底色，所以只有它露出来；
+5. 任何交互 → MutationObserver → 重扫 → 再涂一次，观感就是「一动就完全变黑」。
+
+这解释了你报的全部四个现象：亮度异常（72% 黑压上去，对比度判定跟着失真）、
+右侧纯黑、只剩输入框、一动更黑。
+
+### 修法
+
+- **原样恢复第二份 `scanEdgePanels`**，并在两处都写了「不要按重复定义删」的注释，
+  顶部注明「同名函数后面的赢」。
+- 新增 `isShellLike(el)` 结果侧硬闸，作为第二轮防御：含 composer / 含
+  `sidebarCol`|`centerCol`|`mainPanel` / 面积 ≥ 95% 视口且非真阅读页 → 绝不涂。
+  接入 `right`、`side`、`hdr`、`extra()` 四个涂色入口。命中外壳时清掉
+  `rightRootCache` 与 `lastRightPainted`，让下一轮重新找。
+- 修 `FALLBACK_VERSION` 与 `package.json` 不一致（1.11.0 vs 1.12.0），
+  `smoke-merge` 抓到的。
+
+### 教训（写给下一个我）
+
+- **这个文件里同名函数是「后面的赢」，不是重复定义。** 删任何一处之前先确认
+  它是不是死代码 —— 删死代码会**激活**另一个实现，等于悄悄换了一套逻辑。
+- 删代码前先问：这段被覆盖了多久？被覆盖期间，另一个实现在真机上跑过多久？
+  跑了两周没出事的实现，不能靠「看起来更完善」就替换掉。
+- 「涂满整个窗口的容器」永远是 bug，不管几何计算怎么推理。加结果侧硬闸比
+  修判定逻辑可靠。
+
+### 测试
+
+- 新增 `test/smoke-shell-guard.mjs`（11 项）：源码不变量（生效版本必须
+  `depth ≤ 4` / 有 `vw*0.75` 上限 / 不认 `fullPage`）+ 真跑长会话 DOM 断言
+  外壳、body、html、centerCol 任何时候都不被涂面板/整页类。
+- 做过**变异测试**证明它有判别力：删掉窄口径那份后，第 1 段 3 项断言立刻失败
+  （这也正是本次事故的形状）；只中和 `isShellLike` 时第 2 段仍通过，
+  说明两者是互补的两道防线。
+- 复测：`smoke-client` 107、`smoke-wallpaper-host` 153、`smoke-wallpaper-http` 23、
+  `smoke-wallpaper-cw135` 20、`smoke-shell-guard` 11、`smoke-merge` 35 全过；
+  `smoke-wallpaper-client` 7 项、`smoke-wallpaper-apply` 10 项是仓库既有失败，
+  改前改后数字一致。
+
+### 环境备注
+
+pwsh 子进程在本机只能写工作目录 `D:\deepseek_harness`，`D:\tmp`、`D:\dsh-boot-suite`、
+`%TEMP%`、`~\.dsh` 全部 `Access denied`（ACL 本身是允许的）。跑测试要么把 `TEMP`
+指到可写目录，要么用文件工具改代码 —— `edit`/`write` 不受这个限制。
+
+---
+
+## [1.12.0] — 2026-12-03
+
+这一版只修实机 bug（客户端 BUILD `cw-132` → `cw-135`），不动模板与开机动画。
+先同步了上游 `main`（cw-134：模型选择弹层吞壁纸），三条实机症状各有独立根因。
+
+**① 桌面端壁纸完全换不了，永远只有内置那张（最严重的那个）**
+四处叠加，任何一处都足以让「换图」失效：
+- `imageHandler` 只读 `?name=`，而壁纸层发的是 `?v=` —— 所有换图请求被**静默忽略**，
+  一律落到配置里那张。现在 `name` / `v` 一起认。
+- `landscapeImage` 写在 `DEFAULTS` **之外**，而 `readConfig` 只拷 `DEFAULTS` 里的键 →
+  每次读配置都被丢掉。横屏永远回落内置图。已加进 `DEFAULTS`（配置键 22 → 23）。
+- `/config` 只认「绝对路径文件」，令牌形态（`''` / `__default__` / `__snowgirl__`）一律返回
+  `null`，客户端据此认定「没配横屏图」。改为回原始令牌，路径在 `/image?ls=1` 再解析。
+- 客户端 `boot()` 从不填 `__landscapeImage`（只有设置页保存那条路径填），桌面是宽窗口 →
+  永远走 `?ls=1` 且令牌为空 → 永远内置默认图。现在 boot 也填，且**只有真配了横屏令牌
+  才走 `ls=1`**，否则老老实实用主图（原来是无条件旁路主图）。
+- 顺带：`/image` 的 `Cache-Control` 从 `max-age=3600` 改成 `no-cache` + 文件名入 ETag。
+  强缓存 + 恒定 URL 会让换图后最多一小时都吐旧图。
+
+**② 打开设置后除设置窗口外整片全黑 / 右侧栏全屏时窗口偶现全透明**
+- 根因是 `html.dsh-cw-offchat` 把 html/body 一起刷成 `transparent`，而 DSH Desktop 的窗口
+  本身是透明材质 → 一旦触发就是「透视桌面」或「整屏发黑」。兜底改成不透明实底。
+- 触发者是判定链本身：设置页/全屏面板过不了白名单 → 连续 miss → 收壁纸。
+  **收起机制整个退役**（`setOffChat(true)` 不再由任何判定调用），子页可读性交给
+  `PAGE_*`（只涂那一块）与 `PANEL_*`（半透面板），不再波及整窗。
+- `PAGE_*`（0.985 近全实底）以前只要几何 ≥90%×80% 就发，设置页遮罩也满足 →
+  被涂成整屏黑。新增 `looksLikeReadingPage()`：必须有 markdown/文件树/stage 或
+  正文 >400 字，且无文字的 mask/scrim/backdrop/overlay 一律否决。
+- `scanEdgePanels()` 被**定义了两遍**，后一份覆盖前一份：宽度上限 `vw*0.75`、丢弃
+  全屏容器 → 右侧全屏侧边栏永远扫不到 → 面板透明。删掉后一份（含 `leftAll`/`rightAll`
+  的那份才是给 `<aside class="…_wholePage">` 用的）。
+- 壁纸层 `<img>` 加载失败不再「一失败就把自己从 DOM 删掉」（手机端壁纸不生效有一部分
+  是这条打死的）：横屏图失败 → 退主图 → 2s 重试 → 才撤掉。
+
+**③ 程序有点卡（空闲期每秒都在读布局）**
+`tickChatVisibility` 每 400ms 跑一次 `chatOnTop()`：全文档 `querySelectorAll` ×2 +
+每个候选 `getBoundingClientRect` + `getComputedStyle` + `elementFromPoint`。长会话下
+等于每秒 2.5 次强制样式重算 + 布局读取，流式输出时最明显。收起机制退役后这套结果
+不再影响任何渲染，于是整段拆掉，tick 只做 O(1) 的「清残留类」，间隔 400ms → 1500ms。
+
+实测（300 条 markdown 的长会话 DOM，20 秒虚拟时间）：
+
+| 指标 | cw-134 | cw-135 |
+|---|---|---|
+| tick 次数 | 53 | 16 |
+| `querySelectorAll` | 168 | 9 |
+| `getBoundingClientRect` | 53 | 0 |
+| `elementFromPoint` | 53 | 0 |
+
+**测试**
+- 新增 `test/smoke-wallpaper-http.mjs`（23 项）：真 http server 跑 `host-wallpaper` 全路由，
+  覆盖 `?v=` / 绝对路径 / 哨兵 / `ls=1` 回落 / 令牌往返 / ETag 变化 / 路径穿越拒绝。
+- 新增 `test/smoke-wallpaper-cw135.mjs`（20 项）：`node:vm` 跑真 `client.js`，断言
+  offchat 兜底不透明、`PAGE` 只给阅读页、`setOffChat(true)` 已无调用点、横屏 URL 分支、
+  `img` 三级兜底。
+- `smoke-wallpaper-host` 的配置键断言 22 → 23（`landscapeImage` 入 DEFAULTS）。
+- 既有基线不变：`smoke-wallpaper-client` 7 项、`smoke-wallpaper-apply` 10 项失败是仓库
+  原有（`body` 挂载 vs `html` 挂载等老断言），改动前后**数字完全一致**。
+
+**已知未做**
+- 手机端只验到「壁纸不生效」这一条：根因与桌面同一套（`?v=` 被忽略 + 失败即删 img），
+  实机未回归。手机 profile（`profiles/web`）没装本插件，需在手机侧确认走的是哪个 profile。
 
 ---
 
