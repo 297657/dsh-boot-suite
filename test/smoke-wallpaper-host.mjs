@@ -160,7 +160,7 @@ try {
   let r = await callJson('exact /chat-wallpaper/config')
   check('/config 200', r.res.statusCode === 200, String(r.res.statusCode))
   check('/config 顶层键恰 {ok,config,image,imageSource,imageOk,video}',
-    sortKeys(r.json) === 'config,image,imageOk,imageSource,ok,video', sortKeys(r.json))
+    sortKeys(r.json) === 'config,image,imageOk,imageSource,landscapeImage,ok,video', sortKeys(r.json))
   check('/config ok=true', r.json && r.json.ok === true, r.json && String(r.json.ok))
   const CONFIG_KEYS = ['banner', 'bannerOpacity', 'fallbackDark', 'fallbackLight', 'image', 'imageFit',
     'sidebarDark', 'sidebarLight', 'veilBlur', 'textShadow', 'inputOpacity', 'veilDarkA', 'veilDarkB', 'veilLightA', 'veilLightB', 'colorMode', 'panelOpacity',
