@@ -118,14 +118,21 @@ const documentStub = {
     createdCount[tag] = (createdCount[tag] || 0) + 1
     return mkEl(tag)
   },
-  getElementById(id) { return findById(body, id) || findById(head, id) },
+  getElementById(id) {
+    /* v1.14.2：底图/横幅层 v2.16.43 起挂 <html> 下（手机切会话不拆），
+       查找要跟上：html → body → head 依次搜 */
+    return findById(html, id) || findById(body, id) || findById(head, id)
+  },
   querySelector(sel) {
     const m = /style\[data-plugin-css="([^"]+)"\]/.exec(String(sel || ''))
     if (m) {
       const at = head.children.findIndex((c) => c.tagName === 'STYLE' && c.dataset.pluginCss === m[1])
       return at >= 0 ? head.children[at] : null
     }
-    if (String(sel).startsWith('#')) return findById(body, String(sel).slice(1))
+    if (String(sel).startsWith('#')) {
+      const id = String(sel).slice(1)
+      return findById(html, id) || findById(body, id)
+    }
     return null
   },
   querySelectorAll() { return [] },
@@ -243,14 +250,22 @@ ok(css.includes('.dsh-cw-txt-light {') && css.includes('--dsw-alias-label-primar
 ok(css.includes('.dsh-cw-txt-dark {') && css.includes('--dsw-alias-label-primary: #111418 !important'), 'v2.13.5 亮背景 → 文字压深')
 ok(mod.__BG_CLASSES.join(',') === 'dsh-cw-bg-dark,dsh-cw-bg-light', '__BG_CLASSES 固定', js(mod.__BG_CLASSES))
 ok(mod.__TEXT_CLASSES.join(',') === 'dsh-cw-txt-dark,dsh-cw-txt-light', '__TEXT_CLASSES 固定', js(mod.__TEXT_CLASSES))
-ok(mod.__PANEL_CLASSES.join(',') === 'dsh-cw-panel-dark,dsh-cw-panel-light', 'v2.13.6 __PANEL_CLASSES 固定', js(mod.__PANEL_CLASSES))
+ok(mod.__PANEL_CLASSES.join(',') === 'dsh-cw-panel-dark,dsh-cw-panel-light,dsh-cw-page-dark,dsh-cw-page-light',
+  'v2.16.56 __PANEL_CLASSES 固定（面板 + 整页阅读视图 4 个）', js(mod.__PANEL_CLASSES))
 ok(css.includes('.dsh-cw-txt-light { color: #eef2f8 !important;'), 'v2.13.6 暗背景文字兜底色')
 ok(css.includes('.dsh-cw-panel-light { background-color:'), 'v2.13.6 暗背景侧边栏/输入框面板底色')
 ok(css.includes('.dsh-cw-txt-dark { color: #10141a !important;'), 'v2.13.6 亮背景文字兜底色')
 ok(css.includes('.dsh-cw-panel-dark { background-color:'), 'v2.13.6 亮背景侧边栏/输入框面板底色')
 ok(!css.includes('.dsh-cw-panel-light textarea') && !css.includes('.dsh-cw-panel-dark textarea'), 'v2.13.8 输入框不再被插件刷文字色（交回 DSH 原生主题）')
-ok(css.includes('.dsh-cw-panel-light { background-color: rgba(8,11,18,.72) !important; }'), 'v2.13.8 深色外观面板底色')
-ok(css.includes('.dsh-cw-panel-dark { background-color: rgba(248,250,253,.93) !important; }'), 'v2.13.8 浅色外观面板底色')
+/* v2.16.44：面板底色跟 panelOpacity 滑杆走（默认 72），不再是写死的 rgba 值。
+   断言形状：PANEL 跟浓度、PAGE 几乎全实底（0.985）。 */
+ok(/\.dsh-cw-panel-light \{ background-color: rgba\(8,11,18,0\.720\) !important; \}/.test(css),
+  'v2.16.44 深色外观面板底色跟 panelOpacity（默认 72 → 0.720）')
+ok(/\.dsh-cw-panel-dark \{ background-color: rgba\(248,250,253,0\.930\) !important; \}/.test(css),
+  'v2.16.44 浅色外观面板底色（0.72 + 0.21 = 0.930）')
+ok(css.includes('.dsh-cw-page-light { background-color: rgba(10,13,20,0.985) !important; }')
+  && css.includes('.dsh-cw-page-dark { background-color: rgba(250,252,255,0.985) !important; }'),
+  'v2.16.56 整页阅读视图几乎全实底（0.985）')
 ok(!css.includes('fill: currentColor'), 'v2.13.8 不再覆盖图标颜色（避免白底白图标）')
 ok(typeof mod.__findHeaderRoot === 'function', 'v2.13.7 顶部标题栏查找导出')
 ok(code.includes('chromePanel') && code.includes('var appDark'), 'v2.13.8 外框只垫外观面板、聊天正文跟壁纸亮度')
@@ -273,10 +288,12 @@ ok(!css.includes('#dsh-chat-wallpaper'), '不再有旧视频层 #dsh-chat-wallpa
 ok(!css.includes('2147482990'), '旧全屏视频层的 z-index 已清掉')
 ok(!css.includes('undefined') && !css.includes('NaN'), '没有 undefined/NaN 泄漏')
 
-/* 只有横幅：没有图/视频就不该生成底图层规则 */
+/* 只有横幅：v2.16.46 起外壳规则（html 实底 + 透明 body + 探针）对横幅也生效，
+   横幅自身规则（fixed + z-index:-1）也生成；只有底图层自身规则（z-index:-2）不该有 */
 const cssBanner = mod.__buildCss({ ...base, banner: 'X' })
-ok(cssBanner.includes('#dsh-cw-banner') && !cssBanner.includes('#dsh-cw-bg'),
-  '只配横幅 → 只生成横幅规则（没有底图层）')
+ok(cssBanner.includes('#dsh-cw-banner'), '只配横幅 → 横幅规则在')
+ok(!/#dsh-cw-bg \{/.test(cssBanner) && !cssBanner.includes('z-index: -2'),
+  '只配横幅 → 不生成底图层自身规则（横幅与外壳规则可以有）')
 
 /* v2.13.0：只有循环视频、没有静态图 → 底图层里放 video */
 const cssVideo = mod.__buildCss({ ...base, __imageOk: false, __videoOk: true })
@@ -378,7 +395,7 @@ ok(!!videoEl && String(videoEl.src).includes('%2Floops%2Fa.mp4') && /[?&]t=/.tes
 ok(!!videoEl && videoEl.playCalls === 1, '挂载后自动 play 一次', videoEl && String(videoEl.playCalls))
 ok(!bg.children.some((c) => c.tagName === 'IMG'), '只配视频（没图）→ 底图层里没有 <img>')
 ok(bg.children.some((c) => String(c.className).includes('dsh-cw-veil')), '视频上也有纱（.dsh-cw-veil）')
-ok(documentStub.body.children.includes(bg), '底图层挂在 body 上')
+ok(html.children.includes(bg), 'v2.16.43 底图层挂在 <html> 上（会话切换不再拆）')
 
 /* 幂等 */
 const bg2 = mod.__mountBg(videoCfg)
