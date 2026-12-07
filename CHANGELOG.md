@@ -108,6 +108,42 @@ PATH 解析影响。同时：
 只能退回 `v2.16.18`（壁纸面板功能还没有的版本）。本次按提交 `e5e8cfc`
 原样补打 `v1.13.0` tag 与整套产物，代码一行未改。
 
+### 八、仓库归属纠正（"检索/提交到上游去了"）
+
+本仓库是 `297657/dsh-boot-suite` 的独立 fork，但仓库里有几处文件还在描述上游，
+导致后续会话按旧描述去上游仓库检索、提交 —— 而实际要推的是本仓库。逐项纠正：
+
+| 文件 | 原来 | 现在 |
+|---|---|---|
+| `AGENTS.md` | 抄自上游：源码在 `F:\Lee的GitHub仓库\...`、仓库写 `LeeRolling/...`、要求 `npm publish` 到 `leerolling` 账号 | 全文按实测重写：仓库 `297657`、路径 `D:\dsh-boot-suite-repo` / `D:\dsh-boot-suite`、代理 `127.0.0.1:10808`、明确"npm 不发"、回滚链与 `--publish` 用法 |
+| `README.md` 徽章 | `dsh-boot-suite-maintainer/dsh-boot-suite`（不存在的组织） | `297657/dsh-boot-suite` |
+| `README.en.md` 徽章 | 上游 | `297657/dsh-boot-suite` |
+| `README.md` 安装节 | "本仓库 = 上游 v2.16.18 + 手机适配补丁" | 补"仓库坐标 / 唯一推送目标"说明，版本独立编号 1.x |
+| `README.md` 检查更新 | "一键比对上游（LeeRolling）" | "比对**本仓库** latest Release" |
+| `package.json` | `repository`/`homepage`/`bugs` 全指上游 | 全部指向 `297657/dsh-boot-suite` |
+| `submission/README.md` | 无归属说明 | 说明该目录是**上游**市场登记的历史档案，本仓库另行新增条目，不要就地改 |
+| `test/smoke-open-path.mjs` | 夹具 URL 写死上游仓库 | 换成中性 `https://example.test/rel` |
+
+### 九、更新检查源纠正（`lib/host-startup.js`）
+
+`UPDATE_URL` 原来写死 `LeeRolling/dsh-boot-suite`，且 `hasUpdate` 是跟
+`package.json.upstreamVersion`（2.17.7）比。两个后果：
+
+1. 本仓库自己发的 1.13.0 / 1.14.0 **永远检查不到**（1.x 拿 2.17.7 比永远"没更新"）；
+2. 万一上游发新版，点"更新"下回来的是**上游包** —— 壁纸面板、手机适配全没了。
+
+改为：`UPDATE_REPO = '297657/dsh-boot-suite'`（全仓唯一一处写死仓库名），
+`hasUpdate` 改跟 `PLUGIN_VERSION`（本机装的版本）比。接口额外返回 `repo` 字段便于排查。
+
+### 十、发版脚本加 `--publish`
+
+`node tools/build-release.mjs --publish` 现在能一条命令走完：建/更新 Release →
+覆盖上传三个资产 → 核对 `releases/latest` 是不是本版本。需要 `GITHUB_TOKEN`。
+发版正文用 `--body=<md>` 指定；**不指定时已存在的 Release 正文保持不动** ——
+这条是踩出来的：第一次自动发布把 v1.14.0 手写的"未实机测试"声明冲掉了。
+
+已实测：下载回 `dsh-boot-suite.tgz` 重算 SHA256，与 Release 里的 `SHA256SUMS.txt` 一致。
+
 ---
 
 ## [1.13.0] — 2026-12-03

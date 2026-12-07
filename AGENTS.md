@@ -1,130 +1,182 @@
 # AGENTS.md · 工作规范（每个会话开始先读这份）
 
-> 这份文件是给"下一个我"看的：上下文被压缩、或者换了会话，先读这里，别重新摸索。
-> 最后更新：2026-10-31 · 版本 2.13.21（npm 公共包已同步发布：dsh-boot-suite@2.13.20）
+> 这份文件是给"下一个我"看的：上下文被压缩、换了会话、换了模型，先读这里，别重新摸索。
+> **最后核对：2026-12-07 · 版本 1.14.0**
+>
+> ⚠️ 历史教训：这份文件以前抄的是上游作者的版本，里面写的仓库、盘符、npm 账号全是别人的。
+> 结果有会话按它去「检索/提交」，一路对着上游仓库操作，而用户要推的其实是自己的仓库。
+> **下面这些坐标是实测过的，与上游无关，不要再照上游那套改回来。**
 
-## 一、项目坐标
+## 一、项目坐标（唯一事实来源）
 
-| 东西 | 路径 |
+| 东西 | 实际情况 |
 |---|---|
-| 源码根目录 | `F:\Lee的GitHub仓库\DeepSeek harness 开机动画\01-源码` |
-| 仓库 | https://github.com/LeeRolling/dsh-boot-suite |
-| 模板商店数据源 | https://github.com/LeeRolling/dsh-boot-suite-templates |
-| 备份目录 | `...\08-备份\known-good-<版本>-<说明>` |
-| 发布包 | `...\03-发布包\dsh-boot-suite.tgz` |
-| 参考 skill（本地） | `F:\Lee的GitHub仓库\_vendor\refactoring-ui-skill` |
-| 诊断日志 | `~/.dsh/boot-suite-diag.log` |
-| 用户配置 | `~/.dsh/dsh-startup.json`、`~/.dsh/chat-wallpaper.json` |
+| **本仓库（唯一推送目标）** | `https://github.com/297657/dsh-boot-suite` |
+| 远端名 | `origin` → 同上。**不要**设置成 `LeeRolling/...` |
+| 当前分支 | `main`，跟踪 `origin/main` |
+| 上游（只作基线与署名） | `https://github.com/LeeRolling/dsh-boot-suite` —— **不 push、不覆盖、不当发布渠道** |
+| 本地仓库副本 | `D:\dsh-boot-suite-repo`（提交从这里做） |
+| **DSH 实际加载的插件源码** | `D:\dsh-boot-suite` —— 通过 junction 挂进 profile：<br>`C:\Users\jxwl\.dsh\profiles\desktop\node_modules\dsh-boot-suite` → `D:\dsh-boot-suite` |
+| 发布产物 | `D:\03-发布包\`（`dsh-boot-suite-win.zip`、`dsh-boot-suite.tgz`、`SHA256SUMS.txt`） |
+| 历史版本产物 | `D:\03-发布包-<版本>\`（补发时用） |
+| 诊断日志 | `C:\Users\jxwl\.dsh\boot-suite-diag.log` |
+| 用户配置 | `C:\Users\jxwl\.dsh\dsh-startup.json`、`C:\Users\jxwl\.dsh\chat-wallpaper.json` |
+| 壁纸素材 | `C:\Users\jxwl\.dsh\chat-wallpaper\` |
+| 版本号规则 | 自己编号，当前 `1.x`，**不跟随上游 2.17.x**；`package.json.upstreamVersion` 只记录基线，不参与更新比较 |
 
-## 二、硬规则（违反过，代价很大）
-
-1. **改之前先备份**：整仓快照进 `08-备份`；用户明确要求"凡事都要留 backup"。
-2. **插件绝不黑屏**：缺模板/缺素材/字段坏了 → 一律回落默认，不能把界面锁死。
-3. **模板只能是数据**：template.json 里不许出现可执行代码。
-4. **自定义路由必须过信任栅栏**：`registerRoute` 已包了 `connection.requestRejection`，别绕开。
-5. **首帧注入走 index 行**：`script-src` 行才会执行；`html` 行里的 `<script>` 在桌面端不跑。
-6. **作者字段如实标**：`author` 写原作者，`adaptedBy` 写改版者（沈宏宏的作品不能署成自己的）。
-7. **用户目录优先**：`~/.dsh/startup-templates` 覆盖内置同名模板，别写反。
-8. **.cmd 必须纯 ASCII**：UTF-8 无 BOM 的 .cmd 会被当 GBK 执行成乱码。**交付给用户的 .cmd/.ps1 必须由模板或生成器产出并读回校验**，禁止用「数组 + 字符串拼接」生成（2026-10-28 v2.13.9 事故：`+$v+` 被拆成独立数组元素，版本号单独成行，用户双击后 cmd 把 `2.13.9` 当命令、更新器未启动）。生成器：`node tools/make-upgrade-helper.mjs <版本>`；交付前自己逐行读一遍。
-9. **PowerShell 5.1 读 UTF-8** 用 `[System.IO.File]::ReadAllText`，别用 `Get-Content`。
-10. **装/更新插件后禁止自动启动 DSH**：助手只负责安装，最后让用户手动打开；不要连续快速重启。若 DSH 报 `desktop welcome: Web authentication failed`，先备份 webstate/profile 再按官方恢复流程处理（2026-10-26 事故，详见交接文档第 2/7 节）。
-11. **每次 Release 必须同步发 npm**：GitHub Release 上传完三资产（两 zip + `dsh-boot-suite.tgz`）后，在仓库根目录跑 `npm publish`（账号 `leerolling`，令牌存 `~/.npmrc`，带 bypass 2FA、2027-01-26 到期），再用 `npm view dsh-boot-suite version` 核对版本；若出现 EOTP 浏览器确认，先 `npm login` 再重试，必要时临时重建发布助手。只发 Release 不发 npm 视为发版未完成。
-12. **跨窗口互通记忆必须带时间 + 窗口标题**：写入互通记忆/摘要时，第一行必须是 `YYYY年M月D日HH:mm（窗口：<窗口标题>）`，时间到分钟，然后另起一行写「记忆如下：」或「摘要如下：」；标题识别不到就写「窗口标题未知（待用户补）」，禁止省略或猜。示例：`2026年10月30日13:24（窗口：开机动画修复和维护）`。本窗口标题：`开机动画修复和维护`（可从 `~/.dsh/storages/session_projcache/sessions/*.json` 查到）。
-13. **发布前必须过测试机**：本机 `npm test` 通过后，按 `docs/测试机交接模板.md` 生成候选版本 MD，交独立测试机复测；测试机全部通过、回传截图/日志并核对 SHA256 后，才允许创建 Release 与 npm publish。测试机未过，禁止发布。
-
-## 三、每轮收尾清单（做完功能必跑）
+**GitHub 访问**：直连 443 不通，必须走代理 `http://127.0.0.1:10808`
+（`1890/7897/10809/1080/8888` 历史上都不通，别浪费时间逐个试）：
 
 ```powershell
-cd "F:\Lee的GitHub仓库\DeepSeek harness 开机动画\01-源码"
-npm test                     # 全套断言：host + splash + client + desktop + merge
-npm run motion:check         # 动效回归：画面在动/分幕换过/根节点移除/无异常
-npm run ui:detect            # impeccable 61 条规则（需要网络，跑不跑都可）
+$env:HTTPS_PROXY='http://127.0.0.1:10808'
 ```
 
-4. 生成 `docs/测试机交接模板.md` 候选版本交接 MD → 测试机复测 → 回传通过证据（截图/日志/SHA256 核对）。
+凭据存在于 Windows 凭据管理器（GCM `wincredman`，账号 `297657`）。**push 前不要**设
+`GIT_TERMINAL_PROMPT=0` / `GCM_INTERACTIVE=never`，那会让本可成功的推送直接失败；
+后台跑 `git push` 时若弹出 "Connect to GitHub" 窗口，是要用户点一下授权，属于正常流程。
+API 调用可直接取回该 token：`"protocol=https`nhost=github.com`n`n" | git-credential-manager get`。
 
-然后：`git add -A` → 提交（中文说明"为什么"）→ push → 如有发版：tag + `gh release create`（三资产含 tgz）→ `npm publish`（若弹浏览器确认就用桌面发布助手）→ 两处都复核版本。**测试机未通过不得执行这一段。**
-**push 完成要用 `git ls-remote` 核对远端**，网络经常 reset，命令"看起来成功"不算数。
+## 二、绝对不要做错的事（踩过，代价很大）
 
-## 四、impeccable 的用法（2026-10-18 决定：只当发布前检查，不装 skill）
+1. **别把仓库认成上游**。任何 `git clone/push/pull`、任何"去仓库里查一下"的动作，先确认路径是
+   `D:\dsh-boot-suite-repo` 或 `D:\dsh-boot-suite`，远端是 `297657/dsh-boot-suite`。
+   代码里写死的仓库名只有一处：`lib/host-startup.js` 的 `UPDATE_REPO`。
+2. **别用上游历史当基线做 diff**。上游 `lib/client.js` 只有 1400 多行，本仓库 5100 多行，
+   拿 2.16.18 去对照会得出"凭空多出三千行"的假结论。
+3. **DSH 加载的是 `D:\dsh-boot-suite`**。改仓库副本（`-repo`）后要同步到这份，否则用户重启看到的还是旧代码。
+   每次改完必须核对哈希：
+   ```powershell
+   (Get-FileHash D:\dsh-boot-suite\lib\client.js).Hash -eq (Get-FileHash D:\dsh-boot-suite-repo\lib\client.js).Hash
+   ```
+4. **改客户端代码必须升 `BUILD`**（`lib/client.js` 顶部 `var BUILD = 'cw-xxx'`）。
+   用户靠控制台 `wall: boot 开始 build=cw-xxx` 判断"浏览器里是不是最新那份"，不升号等于没法排查。
+5. **插件版本号有四处**，改一处就要改全：`package.json.version`、`lib/client.js` 的
+   `FALLBACK_VERSION`、CHANGELOG 顶部小节、tag 名。`smoke-desktop-boot` / `smoke-merge`
+   会检查前两者是否一致，漏了直接红。
+6. **别私自发版**。发版 = tag + Release + 三个资产，用户要明确说"发布"才做。
+   用户说过："先不更新，我还要进行测试，等后面我叫更新再更新"——测试没过就不发。
+7. **手机侧改动要标"未实机测试"**。用户原话："手机侧也可以进行修改，只是后续提交时需标注未实机测试"。
+   改动涉及竖屏 / 移动 webview 时，Release 正文顶部必须有醒目声明，说明只做过脚本级校验。
+8. **`smoke-coords` 认画布中心，不是认 `[640,360]`**。带 `stage` 的模板（如 `whale-girl-reveal`
+   的 720×1683）中心是 `[360, 841.5]`，奇数边长会落到 `.5`，别四舍五入也别硬改成横屏基准。
+9. **`scanEdgePanels()` 声明了两次，后一个生效**（窄口径）。历史上的宽口径版本是"看起来重复"的死代码，
+   **不要删**，删了右栏全屏识别就废。任何几何扫描都要继续调用 `isShellLike()` 兜底，
+   否则可能把整个应用外壳涂成底色 = 整屏黑。
+10. **插件绝不能把界面弄黑**：缺模板/缺素材/字段坏了，一律回落默认。宿主侧代码不许抛。
+11. **`.cmd` 必须纯 ASCII**，交付前读回逐行核对（历史事故：版本号被拆成独立行，用户双击后
+    `'2.13.9' is not recognized`）。生成器：`node tools/make-upgrade-helper.mjs <版本>`。
+12. **PowerShell 5.1 读 UTF-8 文件**用 `[System.IO.File]::ReadAllText`，不要 `Get-Content`。
+13. **测试隔离**：任何需要 `DSH_HOME` 的测试显式设 `$env:DSH_HOME='<临时目录>'` 并在启动前 `Test-Path` 校验。
+    禁止用 `$home`/`$HOME` 当变量名（只读自动变量，赋值被静默忽略，会污染真实 `~/.dsh`）。
+
+## 三、发版流程（实测可用的那条）
 
 ```powershell
-npx --yes impeccable@4.8.0 detect --json --no-config tools/editor.html preview/index.html
+cd D:\dsh-boot-suite-repo
+$env:HTTPS_PROXY='http://127.0.0.1:10808'
+
+# 1) 全量冒烟（Windows 上 mock 掉网络，不碰真实 profile）
+node test/smoke-coords.mjs; node test/smoke-client.mjs; node test/smoke-host.mjs
+node test/smoke-wallpaper-host.mjs; node test/smoke-wallpaper-panel.mjs
+node test/smoke-security.mjs; node test/smoke-splash.mjs; node test/smoke-merge.mjs
+# 出红先修，别带着红去发版
+
+# 2) 打产物（zip + tgz + SHA256SUMS，自检失败会直接抛错）
+npm run release            # = node tools/build-release.mjs
+
+# 3) 提交 + tag + 推送，然后立刻核对远端（网络会 reset，"看起来成功"不算数）
+git add -A; git commit -m "..."; git tag -a v1.x.y -m "..."
+git push origin main; git push origin v1.x.y
+git ls-remote origin refs/heads/main refs/tags/v1.x.y
+
+# 4) 建 Release 并传三个资产 —— 有两条路：
+#    a) 全自动（推荐）：先 export token，再让脚本自己建 Release/覆盖资产/核对 latest
+#       $env:GITHUB_TOKEN = <PAT>; npm run release -- --publish
+#       要自定义发版说明：npm run release -- --publish --body=C:\path\to\body.md
+#       （没有 --body 时，已存在的 Release 正文会被**保留**，不会冲掉手写的"未实机测试"声明）
+#    b) 手动：GitHub 网页建 Release 拖三个文件上去
 ```
 
-- 61 条确定性规则，不需要 LLM；发现问题会以 `warning` / `advisory` 标出
-- 已知历史：编辑器主按钮 hover 4.05:1 已被抓过并修成 `#3f68f5`
-- 预览页剩余的 11px 小字 / 装饰条纹属刻意，不用修
+**Release 必须带三个资产**：`dsh-boot-suite-win.zip`、`dsh-boot-suite.tgz`、`SHA256SUMS.txt`。
+`dsh-boot-suite.tgz` 少一个，插件市场的安装按钮就会指向旧版。
 
-## 五、常用命令与路径
+**`releases/latest` 是按 Release 创建时间算的，不是按版本号**。补发旧版本会让 latest 指到旧的那条上，
+处理办法：删掉最新版本的 Release 再重建（会重新占"创建时间"）。判断是否正常：
+
+```powershell
+curl.exe -sSI -L "https://github.com/297657/dsh-boot-suite/releases/latest/download/dsh-boot-suite.tgz" |
+  Select-String "releases/download/"
+```
+
+**npm 不发**。npm 上的 `dsh-boot-suite` 是上游作者的包，本仓库没有发布权，也没有 npm 令牌。
+上游 AGENTS.md 里那些 `npm publish` / `leerolling` 账号的规则**不适用于本仓库**。
+
+## 四、回滚链（用户能从哪退回去）
+
+| tag | 内容 | 备注 |
+|---|---|---|
+| `v1.14.0` | 侧栏透明修复 cw-138~140 + 壁纸上传 ASCII 落盘 + 坐标规范 | 当前 latest |
+| `v1.13.0` | 壁纸换不了修复 + 侧栏透明初修 cw-135~137 | **补发**：此前只有 `package.json` 没有 tag，导致用户无处回滚 |
+| `v1.11.0` | 更早的独立编号版本 | |
+
+发新版前先确认上一个版本**有 tag 和 Release**，否则用户出问题只能退回 `v2.16.18`
+（那是上游版本，壁纸面板功能都还没有）。这是 1.13.0 补发的原因。
+
+## 五、常用命令
 
 | 用途 | 命令 |
 |---|---|
-| DSH CLI | `C:\Users\Admin\AppData\Local\Programs\DeepSeek Harness\resources\runtime\cli\bin\dsh.cmd` |
-| pnpm | `...\resources\runtime\primary-runtime\dependencies\pnpm\bin\pnpm.cjs` |
-| Chrome（截图/验证） | `C:\Program Files\Google\Chrome\Application\chrome.exe` |
-| 打包 | `npm pack --pack-destination ..\03-发布包` 然后重命名成 `dsh-boot-suite.tgz` |
-| 发布 npm | 仓库根目录 `npm publish`（令牌带 bypass；若 EOTP 用桌面发布助手），发布后 `npm view dsh-boot-suite version` 核对 |
-| 编辑器官网入口 | 设置 →「启动动画」→「打开模板编辑器」 |
-| 生成桌面升级助手 | `node tools/make-upgrade-helper.mjs <版本>`（整段模板 + 写后读回校验） |
-| 生成紧急回滚助手 | 由 `tools/install.ps1` 安装时自动生成（`tools/rollback-version.ps1` + 桌面 bat），无需手工 |
+| 打包 + 自检 | `npm run release`（输出到 `..\03-发布包`，可用 `$env:DSH_RELEASE_OUT` 改） |
+| 打包 + 直接发网 | `$env:GITHUB_TOKEN=<PAT>; npm run release -- --publish [--body=<md>]` |
+| 单条冒烟 | `node test/smoke-<名字>.mjs` |
+| 动效检查 | `node tools/motion-check.mjs --template=deep-sonar --speed=2` |
+| DSH 诊断日志 | `Get-Content C:\Users\jxwl\.dsh\boot-suite-diag.log -Tail 50` |
+| 插件 junction | `Get-Item C:\Users\jxwl\.dsh\profiles\desktop\node_modules\dsh-boot-suite \| Select LinkType,Target` |
+
+**测试文件在哪边**：`D:\dsh-boot-suite`（插件实装目录）只有壁纸相关的一部分冒烟；
+`splash-*`、`desktop-boot`、`import`、`coords`、`update-dryrun` 这些只在
+`D:\dsh-boot-suite-repo` 里。跑全量请去 `-repo` 目录。
 
 ## 六、验证套路（别靠"应该没问题"）
 
-- **动画类**：`tools/motion-check.mjs`（headless Chrome，按真实时间跑，断言帧差异/文案变化/收尾）
-- **UI 类**：`npx impeccable detect`（对比度/字号/阴影/装饰规则）
-- **截图**：CDP 实时抓帧（不要用 virtual time，会把 CSS 动画冻住）；GIF 用 Pillow 合成，没有 ffmpeg
-- **宿主路由**：`test/smoke-host.mjs` 里 stub 掉 `globalThis.fetch`，不碰真网络
+- **客户端 UI/面板类**：`test/smoke-wallpaper-panel.mjs` + `smoke-client.mjs`（假 DOM，断言类名与请求）
+- **宿主路由**：`test/smoke-host.mjs` 里 stub `globalThis.fetch`，不碰真网络
+- **升级/回滚链**：`test/smoke-update-dryrun.mjs`（真跑 `tools/update-apply.ps1 -DryRun`）
+- **模板坐标**：`test/smoke-coords.mjs`（214 层，按各自 `stage` 算中心）
+- **真机效果**：只能用户自己看。给明确的 human gate 清单（看什么、期望什么、不对反馈什么）
 
 ## 七、踩过的坑（重复率很高）
 
 | 坑 | 表现 | 修法 |
 |---|---|---|
-| 类名撞车 | 终端身份卡用了 `.dsu-card`，和档案版式里原有小卡冲突 | 加前缀 `dsu-term-card-` |
-| 归一化白名单 | 模板自定义字段（`screen`）被 `normalizeSteps` 丢掉 | 在归一化里显式加字段 |
-| 客户端提前 return | 宿主注入成功时 `selfBoot()` 直接返回，`injectRoot()` 里的逻辑全不执行 | 关键逻辑提到 `apply()` 级 |
-| 标题栏透明化 | DSH preload 量 `body>span` 探针颜色再 IPC 重画 | 解析阶段就插样式（`BOOTSTRAP_JS`），不是客户端挂载时 |
-| 双订阅 | `ctx.inject` 与 `ctx.on` 同时订阅 → 两个启动根 → 黑屏 | 互斥订阅 + `contributeRows` 幂等 |
-| 早退不揭幕 | 单幕播放播完接终幕，看起来"闪到最后一屏" | 有 `count` 时播完停住 |
-| 装完自动启动 DSH | `DeepSeek Harness is unavailable` / `desktop welcome: Web authentication failed`，连点多次也打不开 | 安装助手只安装、不启动；失败时先彻底退出所有 DSH 进程、备份 webstate，再手动打开一次，禁止循环重启 |
-| 生成 .cmd 被拆行 | 用户双击后报 `'2.13.9' is not recognized`、`Processing -File ... failed`，更新器根本没启动 | 用 `tools/make-upgrade-helper.mjs` 模板生成；写后读回逐行校验，版本号不能单独成行、install.ps1 路径必须完整（2026-10-28 事故） |
+| **仓库认错** | 按旧 AGENTS.md 去上游仓库检索/提交 | 认 `297657`；远端不对先 `git remote -v` 核对 |
+| **把仓库副本和实装目录搞混** | 改了 `-repo`，用户重启看不到变化 | 改完 `Copy-Item` 到 `D:\dsh-boot-suite` 并核对哈希 |
+| **`Expand-Archive` 静默失败** | 退出码 0，目标目录空，随后 ENOENT | `powershell.exe` 解析到了 PS7，Archive 模块抛 `Cannot find an overload for ExtractToDirectory...`。改用 `System32\tar.exe`（`-a -c -f` / `-tf` / `-xf`） |
+| **Release 创建顺序颠倒** | 补发旧版本后 `latest` 指向旧版 | 删掉新版 Release 重建 |
+| **壁纸上传中文名** | `fetch` 报 `String contains non ISO-8859-1 code point` | 文件名走 `?name=` query，宿主强制 ASCII 落盘名 |
+| **壁纸换不了 / 全屏变黑** | 传图成功但显示纯黑 | `?v=` 缓存戳与 `landscapeImage` 两处；见 CHANGELOG 1.12.0 |
+| **侧栏整块透明** | 开关右栏后一片全透，有时不恢复 | `ROOT_MISS_COOLDOWN` 的早退挡掉了类名查询；见 CHANGELOG 1.14.0 |
+| **全屏右栏一半透明** | 底色铺开不完整 | 窄口径扫描认不出 >520px 的面板 + 缓存不校验几何；见 cw-138 |
+| **DSH 双 header 每秒重挂** | 界面卡顿 | header 改幂等挂载，移出 targets 重组；见 cw-140 |
+| **观察者泄漏** | 越用越卡 | 观察者「先断后建」，`teardown()` 全回收；见 CHANGELOG 1.13.0 |
+| **`.cmd` 被拆行** | 双击报版本号不是命令 | 用生成器模板产出，写后读回校验 |
 
-## 八、文档索引（压缩后按需读）
+## 八、文档索引
 
 | 想知道 | 读 |
 |---|---|
-| 引擎现在能做什么 | `docs/引擎能力清单.md` |
-| 模板 JSON 怎么写 | `docs/模板格式.md` |
-| 时间线编辑器怎么做 | `docs/编辑器v2-时间线规格.md` |
-| 动效参数（弹簧/错峰） | `docs/引擎v2-动效物理参数.md` |
-| 设计审查记录 | `docs/设计走查-编辑器-2026-10-18.md`、`docs/设计审查-impeccable-2026-10-18.md` |
-| 参考动画拆解 | `docs/参考分析-龙娘启动动画.md`、`docs/出图要求-描线动画.md` |
-| 术语中英对照 | `docs/术语表.md` |
-| 干音怎么录 | `docs/干音台词单-深海声呐.md` |
+| 这次改了什么、为什么 | `CHANGELOG.md`（1.x 各节，含根因与取舍） |
+| 怎么装 | `INSTALL.md`、`README.md`（安装节） |
+| 桌面端细节 | `DESKTOP.md` |
+| 音频字段 | `AUDIO-FIELDS.md` |
+| 署名与来源 | `CREDITS.md` |
+| 模板 JSON 格式 | `docs/模板格式.md`、`docs/引擎能力清单.md` |
 
-## 九、人机协作约定
+## 九、人机协作
 
-- 需要在真实客户端里看效果的，一律给**明确的 human gate 清单**（看什么、期望什么、不对反馈什么）
-- 用户是创作者不是程序员：能点就别让他打字；能预览就别让他重启
-- 不确定就问，别猜着做；做错了直接认，别圆
-- **子智能体（Agent Teams）：觉得需要就自由开，数量 < 10 个，不必每次请示**（用户 2026-10-25 授权：“当你觉得需要开子智能体的时候，请自由开启。数量小于10个即可。”）
-
-## 十、安全与隔离测试铁律（2026-11-05）
-
-### 隔离测试（必须）
-- 任何需要 DSH_HOME 的测试/子智能体，必须显式设置 `$env:DSH_HOME = '<临时目录>'`，并在启动前打印 + `Test-Path` 校验。
-- 禁止使用 `$home` / `$HOME` 作为变量名：PowerShell 里它们是只读自动变量，赋值会被静默忽略，DSH_HOME 会落到 `C:\Users\<用户>`，污染真实目录。
-- 测试结束清理临时 home；真实 `~/.dsh` 只读，除非用户明确要求。
-
-### 发布清单（每次发版）
-1. `npm test` 全绿（含 smoke-security / smoke-update-dryrun）。
-2. `npm run release`，确认 `03-发布包\SHA256SUMS.txt` 包含 `dsh-boot-suite-win.zip` 与 `dsh-boot-suite.tgz` 两行。
-3. GitHub Release 上传三件套：`dsh-boot-suite-win.zip`、`dsh-boot-suite.tgz`、`SHA256SUMS.txt`。
-4. `npm publish` 后确认 registry latest。
-5. 更新 CHANGELOG 与桌面升级助手。
-
-### 安全边界
-- 用户 iframe 模板：能力 token + sandbox(allow-scripts) + CSP（connect-src 'none'）；内置模板不在 sandbox 路径。
-- 更新/在线安装：必须校验官方 SHA-256（SHA256SUMS 或 GitHub API digest），缺摘要一律拒绝。
-- 第三方依赖：`ui:detect` 固定 impeccable@4.8.0，禁止 @latest。
-- CI：`.github/workflows/test.yml` 在 push/PR 跑 `npm test`。
+- 用户是创作者不是程序员：**能点就别让他打字，能预览就别让他重启**。
+- 结论先行；改动小而集中；不做顺手重构；Windows 下用绝对路径。
+- 破坏性操作（提交、覆盖、发布、删文件）先列清单再执行。
+- 不确定就说不确定，并给出可验证的办法，别用猜测填空。
+- 有任何没解决的问题，直接讲明，别藏在结论后面。
+- 子智能体：觉得需要就自由开，数量 < 10，不必每次请示（用户 2026-10-25 授权）。

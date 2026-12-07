@@ -3,7 +3,7 @@
 > **A boot suite for DeepSeek Harness** — a six-act cold-start animation plus a chat wallpaper.
 > One plugin, two independent halves: the ritual of startup, and the backdrop you live on afterwards.
 
-[![release](https://img.shields.io/github/v/release/LeeRolling/dsh-boot-suite?label=release)](https://github.com/LeeRolling/dsh-boot-suite/releases)
+[![release](https://img.shields.io/github/v/release/297657/dsh-boot-suite?label=release)](https://github.com/297657/dsh-boot-suite/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 ![boot animation](docs/hero.png)

@@ -31,9 +31,9 @@ console.log('\n[1] openCommandFor：按平台选打开器')
 const win = openCommandFor('C:\\Users\\mox\\我的 图片', 'win32')
 check('win32 目录 → explorer.exe，参数原样（含空格/中文）',
   win.cmd === 'explorer.exe' && win.args.length === 1 && win.args[0] === 'C:\\Users\\mox\\我的 图片', JSON.stringify(win))
-const winUrl = openCommandFor('https://github.com/LeeRolling/dsh-boot-suite', 'win32')
+const winUrl = openCommandFor('https://example.test/rel', 'win32')
 check('win32 链接触发旧行为：cmd.exe /c start "" <url>（windowsHide，避免黑框）',
-  winUrl.cmd === 'cmd.exe' && JSON.stringify(winUrl.args) === JSON.stringify(['/c', 'start', '', 'https://github.com/LeeRolling/dsh-boot-suite']) && winUrl.windowsHide === true,
+  winUrl.cmd === 'cmd.exe' && JSON.stringify(winUrl.args) === JSON.stringify(['/c', 'start', '', 'https://example.test/rel']) && winUrl.windowsHide === true,
   JSON.stringify(winUrl))
 check('win32 盘符路径 C:\\ 不会被当成 URL', openCommandFor('C:\\Users\\mox\\图', 'win32').cmd === 'explorer.exe')
 const mac = openCommandFor('/Users/mox/.dsh/chat-wallpaper', 'darwin')
@@ -83,20 +83,20 @@ check('★ spawn 同步 throw → {ok:false}（不冒泡成未捕获异常）',
   r.ok === false && /boom/.test(String(r.error)), JSON.stringify(r))
 
 calls = []
-r = await openTarget('https://github.com/LeeRolling/dsh-boot-suite', { platform: 'win32', spawnFn: fakeSpawn('spawn', calls) })
+r = await openTarget('https://example.test/rel', { platform: 'win32', spawnFn: fakeSpawn('spawn', calls) })
 check('win32 打开链接 → spawn cmd.exe /c start "" <url>（windowsHide:true）',
   r.ok === true && r.cmd === 'cmd.exe' && calls[0][0] === 'cmd.exe' &&
-  JSON.stringify(calls[0][1]) === JSON.stringify(['/c', 'start', '', 'https://github.com/LeeRolling/dsh-boot-suite']) &&
+  JSON.stringify(calls[0][1]) === JSON.stringify(['/c', 'start', '', 'https://example.test/rel']) &&
   calls[0][2] && calls[0][2].windowsHide === true,
   JSON.stringify(calls[0]))
 
 calls = []
-r = await openTarget('https://github.com/LeeRolling/dsh-boot-suite', {
+r = await openTarget('https://example.test/rel', {
   platform: 'darwin', cmd: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', spawnFn: fakeSpawn('spawn', calls)
 })
 check('显式 cmd（如已定位的 Chrome）→ 用该命令、参数是 URL',
   r.ok === true && r.cmd === '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' &&
-  calls[0][0] === r.cmd && calls[0][1][0] === 'https://github.com/LeeRolling/dsh-boot-suite',
+  calls[0][0] === r.cmd && calls[0][1][0] === 'https://example.test/rel',
   JSON.stringify(calls[0]))
 
 const t0 = Date.now()

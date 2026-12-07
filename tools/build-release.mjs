@@ -122,3 +122,113 @@ fs.writeFileSync(sumFile, sumLines, 'utf8')
 console.log('SHA256SUMS OK -> ' + sumFile)
 console.log(sumLines.trim())
 console.log('RELEASE OK version=' + vpkg.version + ' size=' + fs.statSync(out).size + ' bytes -> ' + out);
+
+/* ── 可选：直接建 Release 并传三个资产 ───────────────────────────────────────
+   用法（不传 token 就只打包，不发网，保持原行为）：
+     $env:GITHUB_TOKEN = '<PAT>'          # 或 GH_TOKEN
+     node tools/build-release.mjs --publish
+   仓库坐标只在这里写一次：297657/dsh-boot-suite。
+   注意 releases/latest 按**创建时间**算，补发旧版本会让 latest 指到旧那条上 ——
+   脚本会检测并提示，不会自动删别人的 Release。 */
+const REPO = '297657/dsh-boot-suite';
+const wantPublish = process.argv.includes('--publish');
+if (wantPublish) {
+  const token = process.env.GITHUB_TOKEN || process.env.GH_TOKEN || '';
+  if (!token) throw new Error('--publish 需要 GITHUB_TOKEN（或 GH_TOKEN）环境变量');
+  const tag = 'v' + vpkg.version;
+  const api = 'https://api.github.com/repos/' + REPO;
+  const proxy = process.env.HTTPS_PROXY || process.env.HTTP_PROXY || '';
+
+  async function gh(method, url, init) {
+    const opt = Object.assign({ method, headers: Object.assign({
+      authorization: 'token ' + token,
+      accept: 'application/vnd.github+json',
+      'user-agent': 'dsh-boot-suite-release',
+      'content-type': 'application/json'
+    }, (init && init.headers) || {}) }, init || {});
+    if (proxy) opt.dispatcher = undefined; /* Node 22+ 走 --use-env-proxy；下面用 tar 之外的 fetch 由 undici 读 env */
+    const r = await fetch(url, opt);
+    const text = await r.text();
+    let body = null;
+    try { body = text ? JSON.parse(text) : null } catch (e) { body = text }
+    if (!r.ok) throw new Error('GitHub API ' + r.status + ' ' + method + ' ' + url + ' :: ' + String(text).slice(0, 300));
+    return body;
+  }
+
+  const bodyArg = process.argv.find((a) => a.startsWith('--body='));
+  const bodyFile = bodyArg ? path.resolve(bodyArg.slice('--body='.length)) : '';
+  if (bodyFile && !fs.existsSync(bodyFile)) throw new Error('--body 指向的文件不存在：' + bodyFile);
+  const bodyMd = bodyFile ? fs.readFileSync(bodyFile, 'utf8') : [
+    '## ' + vpkg.version,
+    '',
+    '本仓库（' + REPO + '）自动发布。资产三件套：`dsh-boot-suite-win.zip`、`dsh-boot-suite.tgz`、`SHA256SUMS.txt`。',
+    '',
+    '```',
+    sumLines.trim(),
+    '```'
+  ].join('\n');
+
+  /* tag 必须先存在于远端，否则 create release 会 422 */
+  try {
+    const rc = execFileSync('git', ['rev-parse', tag], { cwd: root, encoding: 'utf8' }).trim();
+    console.log('tag ' + tag + ' -> ' + rc);
+  } catch (e) {
+    throw new Error('本地没有 tag ' + tag + '，先 git tag -a ' + tag + ' -m "..." 再发布');
+  }
+
+  const releases = await gh('GET', api + '/releases?per_page=20');
+  const same = Array.isArray(releases) ? releases.find((r) => r.tag_name === tag) : null;
+  let rel = same;
+  if (rel) {
+    /* 已有 Release：只在显式给了 --body 时才动正文。
+       否则会把手写的发版说明（含「未实机测试」声明）冲掉 —— 这个坑已经踩过一次。 */
+    if (bodyFile) {
+      console.log('已存在 Release ' + tag + '，按 --body 覆盖正文');
+      await gh('PATCH', api + '/releases/' + rel.id, { body: JSON.stringify({ body: bodyMd }) });
+    } else {
+      console.log('已存在 Release ' + tag + '，保留原正文（要改正文请加 --body=<文件>）');
+    }
+  } else {
+    rel = await gh('POST', api + '/releases', { body: JSON.stringify({ tag_name: tag, name: vpkg.version, body: bodyMd, draft: false, prerelease: false }) });
+    console.log('已创建 Release ' + tag + ' id=' + rel.id);
+  }
+
+  const assets = [
+    { file: sumFile, name: 'SHA256SUMS.txt', type: 'text/plain' },
+    { file: tgz, name: 'dsh-boot-suite.tgz', type: 'application/gzip' },
+    { file: out, name: 'dsh-boot-suite-win.zip', type: 'application/zip' }
+  ];
+  const existing = await gh('GET', api + '/releases/' + rel.id + '/assets');
+  for (const a of assets) {
+    const old = Array.isArray(existing) ? existing.find((x) => x.name === a.name) : null;
+    if (old) {
+      await gh('DELETE', api + '/releases/assets/' + old.id);
+      console.log('删掉旧资产 ' + a.name);
+    }
+    const buf = fs.readFileSync(a.file);
+    const r = await fetch('https://uploads.github.com/repos/' + REPO + '/releases/' + rel.id +
+      '/assets?name=' + encodeURIComponent(a.name), {
+      method: 'POST',
+      headers: {
+        authorization: 'token ' + token,
+        accept: 'application/vnd.github+json',
+        'user-agent': 'dsh-boot-suite-release',
+        'content-type': a.type
+      },
+      body: buf
+    });
+    if (!r.ok) throw new Error('上传失败 ' + a.name + ' HTTP ' + r.status + ' :: ' + (await r.text()).slice(0, 300));
+    const up = await r.json();
+    console.log('上传 OK ' + up.name + ' ' + up.size + ' B');
+  }
+
+  /* latest 是不是本版本？ */
+  const latest = await gh('GET', api + '/releases/latest');
+  if (latest && latest.tag_name !== tag) {
+    console.log('⚠️  releases/latest 当前是 ' + latest.tag_name + '，不是 ' + tag +
+      '（GitHub 按创建时间算 latest；补发旧版本后需要删掉新版本 Release 重建）');
+  } else {
+    console.log('latest = ' + tag + ' ✔');
+  }
+  console.log('PUBLISH OK -> https://github.com/' + REPO + '/releases/tag/' + tag);
+}

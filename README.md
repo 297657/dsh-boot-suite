@@ -8,7 +8,7 @@
 > 一个插件，两个半侧：**冷启动的仪式感**，和**进入聊天后的那张底图**。
 > v2.2.0 起**分幕是数据**：可以换成任意幕数（1~24）的模板。
 
-[![release](https://img.shields.io/github/v/release/dsh-boot-suite-maintainer/dsh-boot-suite?label=release)](https://github.com/dsh-boot-suite-maintainer/dsh-boot-suite/releases)
+[![release](https://img.shields.io/github/v/release/297657/dsh-boot-suite?label=release)](https://github.com/297657/dsh-boot-suite/releases)
 [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![platform](https://img.shields.io/badge/platform-Windows%20%7C%20Android%20%7C%20Web-blue)](#安装)
 
@@ -42,9 +42,13 @@ DeepSeek Harness（DSH）冷启动时会先播六幕动画，播完进聊天，�
 
 ## 安装
 
+> **仓库坐标（唯一推送目标）**：https://github.com/297657/dsh-boot-suite
+> 本仓库是独立维护的 fork，**版本号自己编号（当前 1.x）**，Release 与 `dsh-boot-suite.tgz` 只从这个仓库出。
+> 上游 `LeeRolling/dsh-boot-suite` 只用于源码基线与署名，**不是**本项目的发布渠道。
+
 > **下载渠道说明**：本仓库的安装/下载链接全部指向
-> 本仓库的 Release 与分支文件；原作者仓库仅在署名与模板商店数据源处引用。
-> 本仓库 = 上游 v2.16.18 + 手机适配补丁，版本相互独立。
+> 本仓库（297657）的 Release 与分支文件；原作者仓库仅在署名与模板商店数据源处引用。
+> 本仓库 = 上游基线 + 手机适配 + 壁纸面板修复，版本独立编号（1.x）。
 
 ### 手机（dsh-go web 模式，主要目标）
 
@@ -123,7 +127,9 @@ npm 上的 `dsh-boot-suite` 是原作者发布的上游版本（桌面端可直�
 - **不露底**：首帧在文档解析阶段就画上，DSH 自带的「HARNESS / Loading plugins…」卡片被按掉
 - **标题栏收编**：桌面端片头播放时，右上角原生按钮条变透明，按钮浮在动画上（片头结束自动还回去）
 - **两段式揭幕**：内容先化进自己的底色（200ms），底色再淡出（420ms）—— 不会把结尾 logo 留成灰影
-- **检查更新**：设置页「启动动画」底部一键比对上游（LeeRolling）最新版本——上游出新版后本仓库会跟进适配
+- **检查更新**：设置页「启动动画」底部一键比对**本仓库**（`297657/dsh-boot-suite`）的 latest Release。
+  <!-- 2026-12-07 修正：以前这里是比对上游 LeeRolling，用户装的是本仓库却查上游，
+       自己的新版推不出去，还可能被引导去装一个没有壁纸面板的上游包。 -->
 
 选哪个模板：DSH 设置页「启动动画」→ 模板下拉框；或直接改 `~/.dsh/dsh-startup.json` 的 `template` 字段，留空 = 内置。
 
