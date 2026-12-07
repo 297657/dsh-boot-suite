@@ -82,6 +82,32 @@
 `smoke-splash-portrait 12/12`、`smoke-import 252/252`、`smoke-desktop-boot 47/47`、
 `smoke-merge 35/35`、`smoke-wallpaper-http 23/23`、`smoke-wallpaper-cw135 20/20`。
 
+### 六、发版脚本修复（`tools/build-release.mjs`）
+
+发版脚本原来用 `powershell.exe -Command Compress-Archive / Expand-Archive` 打包与自检。
+打包能过，但自检那一步 `Expand-Archive` **静默失败**：目标目录是空的，退出码却是 0，
+于是接着读 `verify/package.json` 抛 `ENOENT`，整个发版流程卡死在一个假阳性上。
+
+根因：本机 `powershell.exe` 解析到了 PowerShell 7 的安装目录，PS7 的
+`Microsoft.PowerShell.Archive` 在解 zip 时抛
+`Cannot find an overload for ExtractToDirectory and the argument count: "3"`；
+而 `Expand-Archive` 在 PS5.1 里是非终止错误 —— 命令失败了，退出码还是 0，
+脚本完全看不见。
+
+改为统一走 `System32\tar.exe`（bsdtar，Win10 1803+ 自带）：`-a -c -f` 打 zip、
+`-tf` 列条目、`-xf` 解压自检，不依赖 PowerShell 模块、不受 ExecutionPolicy 与
+PATH 解析影响。同时：
+
+- 自检先比条目清单（缺 `package.json` / `lib/client.js` / `tools/install.ps1` 直接失败），再解压核对版本号；
+- 输出目录支持 `DSH_RELEASE_OUT` 覆盖 —— 补发历史版本时从 worktree 打包，
+  默认的 `../03-发布包` 会撞到当前版本产物上。
+
+### 七、补发 1.13.0
+
+1.13.0 此前只存在于 `package.json`，没有 tag / Release。用户从 1.14.0 想回滚时，
+只能退回 `v2.16.18`（壁纸面板功能还没有的版本）。本次按提交 `e5e8cfc`
+原样补打 `v1.13.0` tag 与整套产物，代码一行未改。
+
 ---
 
 ## [1.13.0] — 2026-12-03

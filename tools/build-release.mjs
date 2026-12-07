@@ -5,7 +5,12 @@ import { execFileSync, execSync } from 'node:child_process';
 
 const root = process.cwd();
 const stage = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-release-'));
-const out = path.join(root, '..', '03-发布包', 'dsh-boot-suite-win.zip');
+/* 输出目录可用 DSH_RELEASE_OUT 覆盖：历史版本常常要从 worktree 里补发，
+   默认的 `../03-发布包` 会撞到当前版本的产物上。 */
+const outBase = process.env.DSH_RELEASE_OUT
+  ? path.resolve(process.env.DSH_RELEASE_OUT)
+  : path.join(root, '..', '03-发布包');
+const out = path.join(outBase, 'dsh-boot-suite-win.zip');
 /* code-motion：另一条工作线（动效研究/验证）的文档与媒体，不属于插件本体，发布包不打包 */
 /* docs：主线（编辑器重制/风格库/演示素材）文档与媒体，体积可能非常大（GB 级），不属于插件运行必需，发布包不打包 */
 const skip = new Set(['.git', 'node_modules', '08-备份', 'code-motion', 'docs', '02-文档', '03-发布包']);
@@ -21,13 +26,35 @@ function copy(src, dst) {
 }
 function validatePackageJson(file, label) {
   const buf = fs.readFileSync(file);
-  if (buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) {
+  if (buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xFF) {
     throw new Error(label + ' 的 package.json 带 UTF-8 BOM，DSH 会拒绝加载');
   }
   const pkg = JSON.parse(buf.toString('utf8'));
   if (!pkg.version) throw new Error(label + ' 的 package.json 缺少 version');
   return pkg;
 }
+
+/* ── 压缩/解压一律走 System32\tar.exe（bsdtar 3.x，Win10 1803+ 自带）────────
+   2026-12-07：原来用 powershell.exe -Command Compress-Archive/Expand-Archive。
+   打包能过，但自检那步 Expand-Archive 直接静默失败（exit 0 + 目标目录空），
+   于是读 verify/package.json 抛 ENOENT，整个发版脚本卡死在这个假阳性上。
+   根因：本机 `powershell.exe` 解析到了 PowerShell 7 的安装目录，
+   PS7 的 Microsoft.PowerShell.Archive 模块在提 zip 时抛
+   “Cannot find an overload for ExtractToDirectory and the argument count: 3”，
+   而 Expand-Archive 在 PS5.1 里是非终止错误 —— 退出码仍是 0。
+   tar.exe 不依赖 PowerShell 模块，也不受 ExecutionPolicy/PATH 解析影响。 */
+function tarBin() {
+  const cand = [path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), 'tar'];
+  for (const c of cand) {
+    try { execFileSync(c, ['--version'], { stdio: 'ignore' }); return c } catch (e) { /* 试下一个 */ }
+  }
+  throw new Error('找不到 tar.exe（bsdtar）—— 发版脚本需要它来打/校验 zip');
+}
+const TAR = tarBin();
+const zipCreate = (dir, file) => execFileSync(TAR, ['-a', '-c', '-f', file, '-C', dir, '.'], { stdio: 'inherit' });
+const zipList = (file) => execFileSync(TAR, ['-tf', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
+const zipExtract = (file, dir) => execFileSync(TAR, ['-xf', file, '-C', dir], { stdio: 'inherit' });
+
 copy(root, stage);
 const pkg = validatePackageJson(path.join(stage, 'package.json'), '源目录');
 for (const f of ['lib/index.js', 'lib/splash.js', 'lib/client.js', 'lib/assets/default-background.jpg', 'templates', '安装.cmd', 'tools/install.ps1', 'tools/update-apply.ps1']) {
@@ -35,11 +62,18 @@ for (const f of ['lib/index.js', 'lib/splash.js', 'lib/client.js', 'lib/assets/d
 }
 fs.mkdirSync(path.dirname(out), { recursive: true });
 if (fs.existsSync(out)) fs.renameSync(out, out.replace(/\.zip$/, '') + '-bak-' + Date.now() + '.zip');
-execFileSync('powershell.exe', ['-NoProfile', '-Command', "Compress-Archive -Path '" + stage + "\\*' -DestinationPath '" + out + "' -CompressionLevel Optimal"], { stdio: 'inherit' });
+zipCreate(stage, out);
+/* 自检：先看条目清单（轻量），再解出来核对版本号（重量但一次就够） */
+const entries = zipList(out).split(/\r?\n/).filter(Boolean);
+if (!entries.length) throw new Error('zip 条目为空 —— 打包没成功');
+for (const must of ['package.json', 'lib/client.js', 'tools/install.ps1']) {
+  if (!entries.some((e) => e.replace(/^\.\//, '') === must)) throw new Error('zip 里缺少 ' + must);
+}
 const verify = fs.mkdtempSync(path.join(os.tmpdir(), 'dsh-verify-'));
-execFileSync('powershell.exe', ['-NoProfile', '-Command', "Expand-Archive -Path '" + out + "' -DestinationPath '" + verify + "' -Force"], { stdio: 'inherit' });
+zipExtract(out, verify);
 const vpkg = validatePackageJson(path.join(verify, 'package.json'), 'zip 内');
 if (vpkg.version !== pkg.version) throw new Error('zip 内版本 ' + vpkg.version + ' 与源目录 ' + pkg.version + ' 不一致');
+console.log('ZIP OK version=' + vpkg.version + ' entries=' + entries.length + ' size=' + fs.statSync(out).size + ' bytes -> ' + out);
 fs.rmSync(stage, { recursive: true, force: true });
 fs.rmSync(verify, { recursive: true, force: true });
 
