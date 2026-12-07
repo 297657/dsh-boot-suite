@@ -165,8 +165,10 @@ try {
   const CONFIG_KEYS = ['banner', 'bannerOpacity', 'fallbackDark', 'fallbackLight', 'image', 'imageFit',
     'sidebarDark', 'sidebarLight', 'veilBlur', 'textShadow', 'inputOpacity', 'veilDarkA', 'veilDarkB', 'veilLightA', 'veilLightB', 'colorMode', 'panelOpacity',
     /* v2.13.0 循环视频 */
-    'bgMode', 'videoMode', 'videoId', 'videoRoots', 'videoShuffleMinutes']
-  check('config 恰好 22 个键（…+ 1 输入框透明度 + 1 面板透明度）',
+    'bgMode', 'videoMode', 'videoId', 'videoRoots', 'videoShuffleMinutes',
+    /* cw-135：横屏壁纸令牌必须可持久化（以前漏在 DEFAULTS 外 → readConfig 丢掉）*/
+    'landscapeImage']
+  check('config 恰好 23 个键（…+ 横屏壁纸令牌）',
     sortKeys(r.json && r.json.config) === CONFIG_KEYS.slice().sort().join(','), sortKeys(r.json && r.json.config))
   const DEAD_KEYS = ['video', 'mode', 'placement', 'loopStart', 'loopEnd', 'oncePerSession',
     'waitForBoot', 'fadeOutMs', 'objectFit', 'opacity', 'playbackRate', 'fps']
@@ -252,7 +254,7 @@ try {
     try { disk = JSON.parse(raw) } catch { /* 下面会红 */ }
     check('落盘 JSON 可解析且无 BOM', !!disk && raw.charCodeAt(0) !== 0xFEFF)
     check('★ 落盘配置里没有旧视频时代字段', !!disk && DEAD_KEYS.every((k) => !(k in disk)), disk && Object.keys(disk).join(','))
-    check('落盘配置恰好 22 键（含文字阴影 + 输入框/面板透明度）', !!disk && sortKeys(disk) === CONFIG_KEYS.slice().sort().join(','), disk && sortKeys(disk))
+    check('落盘配置恰好 23 键（含文字阴影 + 输入框/面板透明度 + 横屏壁纸）', !!disk && sortKeys(disk) === CONFIG_KEYS.slice().sort().join(','), disk && sortKeys(disk))
   }
 
   /* ── [6] /status ────────────────────────────────────────────────────── */
@@ -596,17 +598,23 @@ try {
     const route = ROUTES.get('exact /chat-wallpaper/upload-image')
     check('★ 新路由 /upload-image 已注册', !!route, String(!!route))
     const pngBytes = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
+    /* 新模式：文件名走 ?name= query，宿主重命名为纯 ASCII（中文文件名安全）。
+       x-filename 头仍兼容，但落盘名一律 ASCII。 */
+    let savedName = ''
     const saved = await new Promise((resolve) => {
       const res = fakeRes()
-      const req = new FakeReq('POST', pngBytes, '/chat-wallpaper/upload-image', { 'x-filename': 'phone-photo.png' })
+      const req = new FakeReq('POST', pngBytes, '/chat-wallpaper/upload-image?name=' + encodeURIComponent('露西亚 壁纸.png'), { 'x-filename': 'phone-photo.png' })
       route.handler(req, res)
       req.flush()
-      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
+      const j = (() => { try { return JSON.parse(res.body) } catch { return null } })()
+      savedName = j && j.name ? j.name : ''
+      resolve({ res, json: j })
     })
-    check('★ 上传 png → 200、落盘到丢图目录',
+    check('★ 上传 png（中文 query 名）→ 200、ASCII 名落盘到丢图目录',
       saved.res.statusCode === 200 && saved.json && saved.json.ok === true &&
-      fs.existsSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')) &&
-      fs.readFileSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')).equals(pngBytes),
+      /^[A-Za-z0-9._-]+$/.test(savedName) &&
+      fs.existsSync(path.join(HOME, 'chat-wallpaper', savedName)) &&
+      fs.readFileSync(path.join(HOME, 'chat-wallpaper', savedName)).equals(pngBytes),
       JSON.stringify(saved.json))
     const bad = await new Promise((resolve) => {
       const res = fakeRes()
@@ -619,9 +627,9 @@ try {
     r = await callJson('exact /chat-wallpaper/config')
     check('★ 上传后 /config imageSource = your-library（丢图目录最新那张自动生效）',
       r.json && r.json.imageSource === 'your-library', r.json && r.json.imageSource)
-    r = await postJson('exact /chat-wallpaper/set', { image: 'phone-photo.png' })
+    r = await postJson('exact /chat-wallpaper/set', { image: savedName })
     check('★ 上传后可直接按文件名选中',
-      r.json && r.json.applied && String(r.json.applied.image || '').endsWith('phone-photo.png'), JSON.stringify(r.json && r.json.applied))
+      r.json && r.json.applied && String(r.json.applied.image || '').endsWith(savedName), JSON.stringify(r.json && r.json.applied))
 
     /* v2.16.18（手机适配）：POST /images/delete —— 手机端删除已选的用户图 */
     const delBad = await new Promise((resolve) => {
@@ -635,7 +643,7 @@ try {
     check('★ 删除内置哨兵 → 400（内置图删不掉）', delBad.res.statusCode === 400, JSON.stringify(delBad.json))
     const delOk = await new Promise((resolve) => {
       const res = fakeRes()
-      const req = new FakeReq('POST', JSON.stringify({ name: 'phone-photo.png' }), '/chat-wallpaper/images/delete')
+      const req = new FakeReq('POST', JSON.stringify({ name: savedName }), '/chat-wallpaper/images/delete')
       const droute = ROUTES.get('exact /chat-wallpaper/images/delete')
       droute.handler(req, res)
       req.flush()
@@ -643,20 +651,21 @@ try {
     })
     check('★ 删除用户图 → 200（目录里还有内置图兜底，无需回落改配置）',
       delOk.res.statusCode === 200 && delOk.json && delOk.json.ok === true &&
-      !fs.existsSync(path.join(HOME, 'chat-wallpaper', 'phone-photo.png')),
+      !fs.existsSync(path.join(HOME, 'chat-wallpaper', savedName)),
       JSON.stringify(delOk.json))
     /* 上传一张新的并选中，删掉它 → 当前图没了、目录里没有别的用户图 → 回落内置 */
-    await new Promise((resolve) => {
+    const solo = await new Promise((resolve) => {
       const res = fakeRes()
-      const req = new FakeReq('POST', Buffer.from([0x89, 0x50, 0x4e, 0x47]), '/chat-wallpaper/upload-image', { 'x-filename': 'solo.png' })
+      const req = new FakeReq('POST', Buffer.from([0x89, 0x50, 0x4e, 0x47]), '/chat-wallpaper/upload-image?name=solo.png', { 'x-filename': 'solo.png' })
       ROUTES.get('exact /chat-wallpaper/upload-image').handler(req, res)
       req.flush()
-      resolve(res)
+      resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
     })
-    r = await postJson('exact /chat-wallpaper/set', { image: 'solo.png' })
+    const soloName = solo.json && solo.json.name ? solo.json.name : 'solo.png'
+    r = await postJson('exact /chat-wallpaper/set', { image: soloName })
     const delSolo = await new Promise((resolve) => {
       const res = fakeRes()
-      const req = new FakeReq('POST', JSON.stringify({ name: 'solo.png' }), '/chat-wallpaper/images/delete')
+      const req = new FakeReq('POST', JSON.stringify({ name: soloName }), '/chat-wallpaper/images/delete')
       ROUTES.get('exact /chat-wallpaper/images/delete').handler(req, res)
       req.flush()
       resolve({ res, json: (() => { try { return JSON.parse(res.body) } catch { return null } })() })
