@@ -24,6 +24,66 @@
 
 ---
 
+## [1.14.0] — 2026-12-07
+
+主题是**侧边栏透明**：打开/收起右侧栏、左右栏同开、右栏拉全屏、在侧栏里开图再关，
+都会偶发「一整块完全透明」或「一半有效果一半全透，底色铺开不完整」。客户端 BUILD
+`cw-137` → `cw-140`。
+
+### 一、根因
+
+`ROOT_MISS_COOLDOWN = 3000` 的冷却判断写在 `findRightPanel()` / `findSidebarRoot()`
+**函数最前面**：只要记录过一次 miss，3 秒内连「按类名找候选」这种零成本的查询都不跑，
+直接 `return null`。关掉侧栏的瞬间记下 miss，3 秒内再打开 → 涂色一次都不执行，
+侧栏零涂色全透明，并且可能一直不恢复。
+
+另外两处放大问题：
+
+- 缓存的 root 只校验宽度：DSH 的右侧栏会在 `DIV.mP3x-q_rightbarCol` 与
+  `ASIDE._4EiRdG_navigator._4EiRdG_wholePage` 之间换身份，宽度不变时缓存不失效，
+  面板已经换成另一个元素，涂色还停留在旧节点上。
+- `scanEdgePanels()` 的窄口径上限是 `min(vw*0.75, 520)`，右栏全屏展开（>520px）根本认不出来；
+  而 `setTxtMode()` 的 `same` 短路 + `layoutWatch` 只听 `childList`，
+  纯 CSS 的宽度/transform 动画不会触发任何重扫。
+
+### 二、改动
+
+| BUILD | 位置 | 改动 |
+|---|---|---|
+| `cw-138` | `findSidebarRoot()` | 冷却只挡贵的几何扫描，类名候选查询照跑 |
+| `cw-138` | `findRightPanel()` | 同上；缓存命中时校验几何，宽度/身份变化即作废重扫 |
+| `cw-138` | 新增 `scanWideRightPanel()` | 窄口径认不出时的宽口径补扫，连同 2~3 层包装层一起登记 |
+| `cw-139` | `setTxtMode()` | 几何漂移守卫：纯 CSS 展开动画结束后自动补涂新区域 |
+| `cw-139` | 目标分类 | 右栏全屏不再升级 `PAGE`（0.985 实底）类，避免背景消失变纯黑；消除 panel/page 每 1.5s 抖动 |
+| `cw-140` | `hdrTargets` | header 改幂等挂载，移出 targets 重组 —— DSH 双 header 切换时原先每秒全量摘挂，是卡顿主因 |
+
+### 三、壁纸上传
+
+上传不再把文件名塞进 `x-filename` 请求头（中文名会触发
+`Failed to read the 'headers' property from 'RequestInit': String contains non ISO-8859-1 code point`），
+改走 `?name=` query，由宿主强制 ASCII 落盘名。
+
+### 四、坐标规范（模板侧）
+
+`whale-girl-reveal` 使用自带画布 `stage = {w:720, h:1683}`，`pos` 是画布内绝对坐标，
+原先写的是绝对位置（`[360,750]` 等），与「`pos` 必须是画布中心、位移写
+`offsetX/offsetY`」的规范不符。本次按规范改成 `pos = [360, 841.5]` +
+首帧 offset，**29 个关键帧的最终渲染坐标与原文件逐一比对完全一致**，
+`smoke-coords` 同时支持自带 stage 的模板（含奇数边长产生的 `.5` 中心）。
+
+> ⚠️ **手机侧未实机测试**：本版对竖屏第二幕 `whale-girl-reveal` 的模板坐标规范化
+> 只做了渲染坐标等价性校验（脚本比对 29 个关键帧），没有在真机 / 手机 webview 上跑过。
+> 手机端如果发现第二幕位置漂移或舞台缩放异常，请回滚这个模板文件单独验证。
+
+### 五、测试
+
+`smoke-coords 214 层全过`、`smoke-client 107/107`、`smoke-wallpaper-host 153/153`、
+`smoke-security 99/99`、`smoke-host 137/137`、`smoke-splash 107/107`、
+`smoke-splash-portrait 12/12`、`smoke-import 252/252`、`smoke-desktop-boot 47/47`、
+`smoke-merge 35/35`、`smoke-wallpaper-http 23/23`、`smoke-wallpaper-cw135 20/20`。
+
+---
+
 ## [1.13.0] — 2026-12-03
 
 两条线：修三处真实的内存/观察者泄漏（用户反馈「卡顿、怀疑内存泄漏」），
