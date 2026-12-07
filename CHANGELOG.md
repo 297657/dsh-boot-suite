@@ -24,6 +24,29 @@
 
 ---
 
+## [1.14.1] — 2026-12-07
+
+补丁版，只改"说的是谁"和"去哪儿查更新"，不动渲染逻辑。
+
+1.14.0 的产物是在仓库归属纠正**之前**打的，里面 `lib/host-startup.js` 的
+`UPDATE_URL` 还写死上游 `LeeRolling/dsh-boot-suite`，`hasUpdate` 也还在跟
+`upstreamVersion`（2.17.7）比 —— 用户装了 1.14.0 会永远看不到自己的新版，
+还可能被引去装没有壁纸面板的上游包。所以把纠正后的代码正式发一版：
+
+| 改动 | 文件 |
+|---|---|
+| 更新源改指本仓库 `297657/dsh-boot-suite`（全仓唯一写死点 `UPDATE_REPO`） | `lib/host-startup.js` |
+| `hasUpdate` 改跟本机安装的 `PLUGIN_VERSION` 比，不再跟上游基线比 | `lib/host-startup.js` |
+| `AGENTS.md` 按实测重写（仓库/路径/代理/回滚链/`--publish`） | `AGENTS.md` |
+| 徽章与元数据指向 `297657`；检查更新说明改为比对本仓库 | `README.md`、`README.en.md`、`package.json` |
+| 发版脚本支持 `--publish` / `--body`；未给 `--body` 时保留已有 Release 正文 | `tools/build-release.mjs` |
+| `submission/README.md` 标明是上游登记的历史档案 | `submission/README.md` |
+| 冒烟夹具 URL 去上游化 | `test/smoke-open-path.mjs` |
+
+> 手机侧本次无改动，仍沿用 1.14.0 的「未实机测试」说明（竖屏第二幕模板坐标规范化未实机验证）。
+
+---
+
 ## [1.14.0] — 2026-12-07
 
 主题是**侧边栏透明**：打开/收起右侧栏、左右栏同开、右栏拉全屏、在侧栏里开图再关，
