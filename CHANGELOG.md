@@ -24,6 +24,21 @@
 
 ---
 
+## [1.14.3] — 2026-12-28
+
+跨平台路径修复：`/chat-wallpaper/video` 与 `/chat-wallpaper/videos/delete` 在 POSIX 文件系统上找不到文件。
+
+`videoItemFromFile()` 已把 `item.file` / `item.folder` 统一成 `/` 分隔，这两条路由却又
+`replace(/\//g, '\\')` 转回反斜杠。Windows 的 `fs` 同时接受 `/`，所以只在 Linux / macOS 暴露：
+
+- `GET /chat-wallpaper/video?id=...` → 404（播放列表里的视频一律播不了）
+- `POST /chat-wallpaper/videos/delete` → 400 `outside root`（删不了视频/项目）
+
+修复：两处直接用统一后的 `/` 路径，交给 `path.resolve/isInside` 做平台无关判断。
+新增覆盖：`smoke-wallpaper-host` 153/153（修复前 17 项红），`npm test` 23 套件全绿。
+
+---
+
 ## [1.14.2] — 2026-12-07
 
 更新检查限流退避：GitHub 匿名 API 限流（60 次/小时/IP）后缓存 30 分钟，

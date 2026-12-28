@@ -115,7 +115,8 @@ curl.exe -sSI -L "https://github.com/297657/dsh-boot-suite/releases/latest/downl
 
 | tag | 内容 | 备注 |
 |---|---|---|
-| `v1.14.0` | 侧栏透明修复 cw-138~140 + 壁纸上传 ASCII 落盘 + 坐标规范 | 当前 latest |
+| `v1.14.3` | `/video` 与 `/videos/delete` 跨平台路径修复（Linux/macOS 播不了、删不了） | 当前 latest |
+| `v1.14.0` | 侧栏透明修复 cw-138~140 + 壁纸上传 ASCII 落盘 + 坐标规范 | |
 | `v1.13.0` | 壁纸换不了修复 + 侧栏透明初修 cw-135~137 | **补发**：此前只有 `package.json` 没有 tag，导致用户无处回滚 |
 | `v1.11.0` | 更早的独立编号版本 | |
 
